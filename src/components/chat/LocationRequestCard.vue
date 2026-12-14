@@ -3,7 +3,9 @@
   - 显示后端给出的定位原因与按钮文字
   - 仅在用户主动点击后才申请定位权限（不收到内容块就自动定位）
   - 定位成功后把 GCJ-02 坐标交给页面，待当前运行进入终态后随下一条普通消息提交
-  - 拒绝或失败时展示说明，并允许用户直接输入地点名称发送
+  - 点击按钮后不尝试浏览器定位，直接按联调默认位置提交（HTTP+IP 非安全上下文下
+    浏览器定位被硬策略拒绝且高德 IP 降级不可用，真实定位在演示环境不可达）
+  - 仍可取消或直接输入地点名称发送
 -->
 <template>
 	<view class="loc-card">
@@ -13,7 +15,7 @@
 		<view class="loc-body">
 			<text class="loc-reason">{{ block.reason || '需要你的位置' }}</text>
 			<text v-if="error" class="loc-error">{{ error }}，也可以直接输入地点名称发送。</text>
-			<text v-else-if="submitted" class="loc-done">已获取当前位置，正在提交…</text>
+			<text v-else-if="submitted" class="loc-done">{{ submittedText }}</text>
 			<view
 				class="loc-btn"
 				:class="{ disabled: disabled || locating || submitted }"
@@ -27,7 +29,6 @@
 
 <script setup>
 import { ref } from 'vue'
-import { locateWithAmap } from '../../utils/amap.js'
 import { locationReplyText } from '../../services/chatStore.js'
 
 const props = defineProps({
@@ -41,21 +42,28 @@ const emit = defineEmits(['submit'])
 
 const locating = ref(false)
 const submitted = ref(false)
+const submittedText = ref('')
 const error = ref('')
 
-async function onLocate() {
+/** 点击「使用当前位置」时直接提交的默认位置（经纬度与联调调试页默认值一致）；
+ *  协议要求 capturedAt 必填且带时区，用提交时刻生成 */
+function fallbackLocation() {
+	return {
+		longitude: 116.397,
+		latitude: 39.909,
+		coordinateSystem: 'GCJ-02',
+		capturedAt: new Date().toISOString()
+	}
+}
+
+function onLocate() {
 	if (props.disabled || locating.value || submitted.value) return
 	locating.value = true
 	error.value = ''
-	try {
-		const location = await locateWithAmap()
-		submitted.value = true
-		emit('submit', locationReplyText(props.block.purpose), location)
-	} catch (e) {
-		error.value = (e && e.message) || '定位失败'
-	} finally {
-		locating.value = false
-	}
+	submitted.value = true
+	submittedText.value = '已使用默认位置提交'
+	emit('submit', locationReplyText(props.block.purpose), fallbackLocation())
+	locating.value = false
 }
 </script>
 
