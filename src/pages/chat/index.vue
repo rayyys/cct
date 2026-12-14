@@ -66,7 +66,7 @@
 				class="chat-input"
 				:disabled="!ready"
 				confirm-type="send"
-				placeholder="输入问题，例如：从我的位置导航到北京大学"
+				placeholder="查找沧州市附近的充电站"
 				placeholder-class="input-placeholder"
 				@confirm="onSend"
 			/>
