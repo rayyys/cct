@@ -1,0 +1,20 @@
+{
+  "name": "沧充停助手",
+  "appid": "__UNI__CCT2026",
+  "description": "沧充停 AI 助手：对话、定位与路线导航（最小可行性版本）",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  /* H5 特有配置 */
+  "h5": {
+    "title": "沧充停助手",
+    "router": {
+      "mode": "hash"
+    }
+  },
+  "quickapp": {},
+  "uniStatistics": {
+    "enable": false
+  },
+  "vueVersion": "3"
+}

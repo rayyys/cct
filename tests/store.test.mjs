@@ -1,0 +1,134 @@
+/**
+ * 聊天状态机单测：事件应用、去重、终态、历史重建
+ * 运行：node --test tests/
+ */
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  createState, isFinalStatus, startRun, applyEvent, buildFromHistory, applyRunFinal, findAssistantMessage
+} from '../src/services/chatStore.js'
+import { normalizeToGcj02 } from '../src/utils/coordTransform.js'
+
+const RUN = { id: 'run-1', session_id: 'sess-1', kind: 'message', status: 'queued', error: null }
+
+test('startRun：插入用户气泡与助手占位，游标重置为 0', () => {
+  const state = createState()
+  state.lastEventId = 99
+  startRun(state, RUN, '你好', null)
+  assert.equal(state.messages.length, 2)
+  assert.equal(state.messages[0].role, 'user')
+  assert.equal(state.messages[0].text, '你好')
+  assert.equal(state.activeRunId, 'run-1')
+  assert.equal(state.runStatus, 'queued')
+  assert.equal(state.lastEventId, 0)
+})
+
+test('content.delta 追加到同一块，content.block 替换而不是重复追加', () => {
+  const state = createState()
+  startRun(state, RUN, '你好')
+  applyEvent(state, { id: 1, type: 'content.delta', data: { id: 'text-1', type: 'text', delta: '正在' } })
+  applyEvent(state, { id: 2, type: 'content.delta', data: { id: 'text-1', type: 'text', delta: '查询' } })
+  const msg = findAssistantMessage(state, 'run-1')
+  assert.equal(msg.blocks.length, 1)
+  assert.equal(msg.blocks[0].text, '正在查询')
+
+  applyEvent(state, { id: 3, type: 'content.block', data: { id: 'text-1', type: 'text', text: '正在查询路线。' } })
+  assert.equal(msg.blocks.length, 1)
+  assert.equal(msg.blocks[0].text, '正在查询路线。')
+
+  // 新 ID 按首次出现顺序插入
+  applyEvent(state, { id: 4, type: 'content.block', data: { id: 'map-1', type: 'map_navigation', mode: 'driving' } })
+  assert.equal(msg.blocks.length, 2)
+  assert.equal(msg.blocks[1].id, 'map-1')
+})
+
+test('已处理过的事件 ID 跳过（断线续传不重复追加）；先应用再保存游标', () => {
+  const state = createState()
+  startRun(state, RUN, '你好')
+  applyEvent(state, { id: 10, type: 'content.delta', data: { id: 'text-1', type: 'text', delta: 'A' } })
+  assert.equal(state.lastEventId, 10)
+  const applied = applyEvent(state, { id: 10, type: 'content.delta', data: { id: 'text-1', type: 'text', delta: 'A' } })
+  assert.equal(applied, false)
+  assert.equal(findAssistantMessage(state, 'run-1').blocks[0].text, 'A')
+  // 事件 ID 允许不连续
+  applyEvent(state, { id: 15, type: 'run.accepted', data: {} })
+  assert.equal(state.runStatus, 'running')
+  assert.equal(state.lastEventId, 15)
+})
+
+test('工具事件按 call_id 关联；run.timing 与未知事件忽略；run.finished 进入终态并保留内容', () => {
+  const state = createState()
+  startRun(state, RUN, '你好')
+  applyEvent(state, { id: 1, type: 'tool.started', data: { call_id: 'call-1', tool_name: 'maps_search_places' } })
+  const msg = findAssistantMessage(state, 'run-1')
+  assert.equal(msg.activities['call-1'].phase, 'tool.started')
+  applyEvent(state, { id: 2, type: 'tool.finished', data: { call_id: 'call-1', tool_name: 'maps_search_places', status: 'succeeded', error: null } })
+  assert.equal(msg.activities['call-1'].phase, 'tool.finished')
+  assert.equal(msg.activities['call-1'].status, 'succeeded')
+
+  assert.equal(applyEvent(state, { id: 3, type: 'run.timing', data: { stage: 'tool', duration_ms: 1 } }), false)
+  assert.equal(applyEvent(state, { id: 4, type: 'pi.internal', data: {} }), false)
+  assert.equal(state.runStatus, 'queued', '过程事件不能推断运行结束')
+
+  applyEvent(state, { id: 5, type: 'content.delta', data: { id: 'text-1', type: 'text', delta: '部分内容' } })
+  applyEvent(state, { id: 6, type: 'run.finished', data: { status: 'failed', error: { code: 'agent_error', message: '模型异常' } } })
+  assert.equal(state.runStatus, 'failed')
+  assert.deepEqual(state.error, { code: 'agent_error', message: '模型异常' })
+  assert.equal(msg.status, 'failed')
+  assert.equal(msg.blocks[0].text, '部分内容', '失败时保留已有内容')
+  assert.ok(isFinalStatus(state.runStatus))
+})
+
+test('buildFromHistory：重建用户输入、完整块与活动，并返回活动运行及其游标', () => {
+  const state = createState()
+  const active = buildFromHistory(state, {
+    session_id: 'sess-1',
+    items: [
+      {
+        run: { id: 'run-old', session_id: 'sess-1', kind: 'message', status: 'succeeded', error: null },
+        user_input: { message: '请搜索北京大学', location: null },
+        timeline: [
+          { kind: 'content', event_id: 101, block: { id: 'text-1', type: 'text', text: '我来查找这个地点。' } },
+          { kind: 'activity', event_id: 103, event: 'tool.started', data: { call_id: 'call-1', tool_name: 'maps_search_places' } }
+        ],
+        last_event_id: 115
+      },
+      {
+        run: { id: 'run-live', session_id: 'sess-1', kind: 'message', status: 'running', error: null },
+        user_input: null,
+        timeline: [{ kind: 'content', event_id: 201, block: { id: 'text-2', type: 'text', text: '正在规划' } }],
+        last_event_id: 205
+      }
+    ],
+    has_more: false
+  })
+  assert.equal(state.messages.length, 3, 'user_input 为 null 的轮次不生成空白用户气泡')
+  assert.equal(state.messages[0].text, '请搜索北京大学')
+  assert.equal(state.messages[1].blocks[0].text, '我来查找这个地点。')
+  assert.equal(state.messages[1].activities['call-1'].phase, 'tool.started')
+  assert.equal(state.messages[2].status, 'running')
+  assert.deepEqual(active, [{ runId: 'run-live', lastEventId: 205, status: 'running' }])
+  assert.equal(state.activeRunId, 'run-live')
+  assert.equal(state.lastEventId, 205, '从快照游标续传，而不是从 0 重放')
+})
+
+test('applyRunFinal 同步运行与消息的终态', () => {
+  const state = createState()
+  startRun(state, RUN, '你好')
+  applyRunFinal(state, 'cancelled', null)
+  assert.equal(state.runStatus, 'cancelled')
+  assert.equal(findAssistantMessage(state, 'run-1').status, 'cancelled')
+})
+
+test('normalizeToGcj02：GCJ-02 直用，WGS-84 真实转换，非法输入报错', () => {
+  const gcj = normalizeToGcj02({ longitude: 116.397, latitude: 39.909, coordinateSystem: 'GCJ-02' })
+  assert.deepEqual(gcj, { lng: 116.397, lat: 39.909 })
+
+  const wgs = normalizeToGcj02({ longitude: 116.397, latitude: 39.909, coordinateSystem: 'WGS-84' })
+  assert.notEqual(wgs.lng, 116.397, 'WGS-84 必须真实偏移，不能只改标签')
+  assert.ok(Math.abs(wgs.lng - 116.397) < 0.01 && Math.abs(wgs.lat - 39.909) < 0.01)
+
+  assert.throws(() => normalizeToGcj02({ longitude: 200, latitude: 39, coordinateSystem: 'GCJ-02' }), /范围/)
+  assert.throws(() => normalizeToGcj02({ longitude: 116, latitude: 39, coordinateSystem: 'BD-09' }), /不支持/)
+  assert.throws(() => normalizeToGcj02(null), /缺少坐标/)
+})
