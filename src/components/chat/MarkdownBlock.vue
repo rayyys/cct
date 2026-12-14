@@ -64,25 +64,31 @@ onBeforeUnmount(() => {
 	if (pendingTimer) clearTimeout(pendingTimer)
 })
 
+/**
+ * rpx → px：mp-html 的 tag-style 会按 windowWidth/750 自行换算 rpx 且没有宽屏上限，
+ * 桌面宽屏下会把 26rpx 算成 50+px；改用 uni.upx2px，与页面其它 rpx 文字共用同一套换算规则。
+ */
+function rpx(n) {
+	return `${uni.upx2px(n)}px`
+}
+
 /** 表格样式：不换行 + max-width 撑出横向滚动 */
 const tagStyle = {
-	h3: 'font-size: 30rpx; font-weight: 600; color: #1D2129; margin: 8rpx 0;',
-	p: 'font-size: 26rpx; line-height: 1.7; color: #363B45; margin: 10rpx 0;',
+	h3: `font-size: ${rpx(30)}; font-weight: 600; color: #1D2129; margin: ${rpx(8)} 0;`,
+	p: `font-size: ${rpx(26)}; line-height: 1.7; color: #363B45; margin: ${rpx(10)} 0;`,
 	strong: 'color: #1D2129; font-weight: 600;',
 	em: 'color: #363B45;',
-	table:
-		'border-collapse: collapse; width: max-content; min-width: 100%; font-size: 24rpx; margin: 14rpx 0;',
+	table: `border-collapse: collapse; width: max-content; min-width: 100%; font-size: ${rpx(24)}; margin: ${rpx(14)} 0;`,
 	thead: 'background: #F5F7FA;',
-	th: 'border: 1rpx solid #E3E6EA; padding: 12rpx 22rpx; background: #F5F7FA; white-space: nowrap; font-weight: 600; color: #1D2129; text-align: left;',
-	td: 'border: 1rpx solid #E3E6EA; padding: 12rpx 22rpx; white-space: nowrap; color: #363B45;',
-	ul: 'padding-left: 36rpx; margin: 10rpx 0;',
-	ol: 'padding-left: 40rpx; margin: 10rpx 0;',
-	li: 'font-size: 26rpx; line-height: 1.7; color: #363B45;',
+	th: `border: 1px solid #E3E6EA; padding: ${rpx(12)} ${rpx(22)}; background: #F5F7FA; white-space: nowrap; font-weight: 600; color: #1D2129; text-align: left;`,
+	td: `border: 1px solid #E3E6EA; padding: ${rpx(12)} ${rpx(22)}; white-space: nowrap; color: #363B45;`,
+	ul: `padding-left: ${rpx(36)}; margin: ${rpx(10)} 0;`,
+	ol: `padding-left: ${rpx(40)}; margin: ${rpx(10)} 0;`,
+	li: `font-size: ${rpx(26)}; line-height: 1.7; color: #363B45;`,
 	a: 'color: #4C6FFF;',
-	blockquote:
-		'border-left: 6rpx solid #4C6FFF; background: #F0F5FF; padding: 12rpx 20rpx; margin: 12rpx 0; color: #4E5969;',
-	code: 'background: #F2F3F5; border-radius: 6rpx; padding: 2rpx 10rpx; font-size: 24rpx;',
-	pre: 'background: #F7F8FA; border-radius: 10rpx; padding: 16rpx; overflow-x: auto;'
+	blockquote: `border-left: ${rpx(6)} solid #4C6FFF; background: #F0F5FF; padding: ${rpx(12)} ${rpx(20)}; margin: ${rpx(12)} 0; color: #4E5969;`,
+	code: `background: #F2F3F5; border-radius: ${rpx(6)}; padding: ${rpx(2)} ${rpx(10)}; font-size: ${rpx(24)};`,
+	pre: `background: #F7F8FA; border-radius: ${rpx(10)}; padding: ${rpx(16)}; overflow-x: auto;`
 }
 </script>
 
