@@ -4,8 +4,7 @@
       "path": "pages/chat/index",
       "style": {
         "navigationStyle": "custom",
-        "navigationBarTitleText": "沧充停助手",
-        "disableScroll": true
+        "navigationBarTitleText": "沧充停助手"
       }
     }
   ],
