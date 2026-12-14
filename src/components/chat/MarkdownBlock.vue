@@ -6,9 +6,7 @@
 -->
 <template>
 	<view class="md-block">
-		<scroll-view scroll-x class="md-scroll" :show-scrollbar="false">
-			<mp-html class="md-content" :content="renderedHtml" :tag-style="tagStyle" />
-		</scroll-view>
+		<mp-html class="md-content" :content="renderedHtml" :tag-style="tagStyle" />
 	</view>
 </template>
 
@@ -31,6 +29,13 @@ const md = new MarkdownIt({
 
 /** 解析节流窗口(ms) */
 const PARSE_THROTTLE = 60
+
+/** 表格外包一层滚动容器：宽表格单独横向滚动，不影响文本换行与窄表格撑满行为；
+ *  markdown-it v15 块级标签默认无规则，用 renderToken 输出原生 <table> 标签 */
+md.renderer.rules.table_open = (tokens, idx, options, env, self) =>
+	`<div class="md-table-wrap">` + self.renderToken(tokens, idx, options)
+md.renderer.rules.table_close = (tokens, idx, options, env, self) =>
+	self.renderToken(tokens, idx, options) + `</div>`
 
 const renderedHtml = ref(md.render(props.content || ''))
 let lastParseAt = Date.now()
@@ -72,7 +77,7 @@ function rpx(n) {
 	return `${uni.upx2px(n)}px`
 }
 
-/** 表格样式：不换行 + max-width 撑出横向滚动 */
+/** 表格单元格样式：不换行（横向滚动由外层 .md-table-wrap 承担） */
 const tagStyle = {
 	h3: `font-size: ${rpx(30)}; font-weight: 600; color: #1D2129; margin: ${rpx(8)} 0;`,
 	p: `font-size: ${rpx(26)}; line-height: 1.7; color: #363B45; margin: ${rpx(10)} 0;`,
@@ -99,12 +104,28 @@ const tagStyle = {
 	border-radius: 8rpx;
 }
 
-.md-scroll {
-	width: 100%;
-}
-
 .md-content {
 	display: block;
 	width: 100%;
+}
+
+/* 表格滚动容器：宽表格单独横向滚动，文本布局不受影响 */
+.md-content :deep(.md-table-wrap) {
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+/* 桌面端显示细横向滚动条；触摸端由系统惯性滚动与浮层滚动条接管 */
+.md-content :deep(.md-table-wrap)::-webkit-scrollbar {
+	height: 6px;
+}
+
+.md-content :deep(.md-table-wrap)::-webkit-scrollbar-thumb {
+	background: #C9CFD8;
+	border-radius: 3px;
+}
+
+.md-content :deep(.md-table-wrap)::-webkit-scrollbar-track {
+	background: transparent;
 }
 </style>
