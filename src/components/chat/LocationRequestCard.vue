@@ -45,12 +45,12 @@ const submitted = ref(false)
 const submittedText = ref('')
 const error = ref('')
 
-/** 点击「使用当前位置」时直接提交的默认位置（经纬度与联调调试页默认值一致）；
+/** 点击「使用当前位置」时直接提交的默认位置（沧州市区坐标，便于演示周边查询/导航）；
  *  协议要求 capturedAt 必填且带时区，用提交时刻生成 */
 function fallbackLocation() {
 	return {
-		longitude: 116.397,
-		latitude: 39.909,
+		longitude: 116.858,
+		latitude: 38.303,
 		coordinateSystem: 'GCJ-02',
 		capturedAt: new Date().toISOString()
 	}
