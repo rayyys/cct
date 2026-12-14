@@ -4,6 +4,7 @@
   - 加载高德 JS SDK，用起终点坐标做驾车规划并沿道路绘制路线
   - 成功后显示前端本次规划的距离与耗时（注明估计性质）；摘要不可用时仍尝试前端规划
   - 坐标渲染前检查 coordinateSystem，WGS-84 先真实转换为 GCJ-02
+  - 点击地图区域跳转高德地图（URI API，手机优先唤起 App）；地图由 SDK 接管点击，故覆盖一层透明点击层
   - 失败保留起终点、错误提示和重试入口；卸载时销毁地图释放 WebGL 上下文
 -->
 <template>
@@ -12,6 +13,12 @@
 			<view ref="mapBox" class="map-box"></view>
 			<view v-if="status !== 'success'" class="map-overlay" :class="status">
 				<text class="overlay-text">{{ overlayText }}</text>
+			</view>
+			<!-- 透明点击层：地图由高德 SDK 接管，点击会被地图手势吞掉，盖一层整块可点 -->
+			<view class="map-jump-mask" @click="openInAmap">
+				<view class="jump-tip">
+					<text class="jump-tip-text">在高德地图中导航 ›</text>
+				</view>
 			</view>
 		</view>
 
@@ -48,6 +55,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { createRoutePlanner } from '../../utils/amap.js'
 import { normalizeToGcj02 } from '../../utils/coordTransform.js'
+import { openAmapNavigation } from '../../utils/mapLauncher.js'
 
 const props = defineProps({
 	/** map_navigation 内容块 */
@@ -140,6 +148,21 @@ async function plan() {
 	}
 }
 
+/** 点击地图：起终点转 GCJ-02 后跳高德路线规划（规划失败态也可跳，坐标是后端给的） */
+function openInAmap() {
+	try {
+		const origin = normalizeToGcj02(props.block.origin.position)
+		const dest = normalizeToGcj02(props.block.destination.position)
+		const ok = openAmapNavigation({
+			origin: { lng: origin.lng, lat: origin.lat, name: originName.value },
+			destination: { lng: dest.lng, lat: dest.lat, name: destName.value }
+		})
+		if (!ok) uni.showToast({ title: '当前环境不支持跳转地图', icon: 'none' })
+	} catch (e) {
+		uni.showToast({ title: (e && e.message) || '坐标不可用，无法跳转', icon: 'none' })
+	}
+}
+
 onMounted(() => {
 	nextTick(plan)
 })
@@ -190,6 +213,41 @@ onBeforeUnmount(() => {
 
 .map-overlay.failed {
 	background: rgba(233, 238, 245, 0.7);
+}
+
+.map-jump-mask {
+	position: absolute;
+	left: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	align-items: flex-end;
+	justify-content: flex-end;
+	padding: 12rpx;
+}
+
+.map-jump-mask:active .jump-tip {
+	opacity: 0.75;
+}
+
+.jump-tip {
+	padding: 8rpx 20rpx;
+	border-radius: 24rpx;
+	background: rgba(29, 33, 41, 0.62);
+	transition: opacity 0.12s ease;
+	/* 胶囊内文字水平/垂直居中，避免默认基线左对齐造成偏斜 */
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.jump-tip-text {
+	font-size: 20rpx;
+	color: #ffffff;
+	line-height: 1;
+	text-align: center;
+	white-space: nowrap;
 }
 
 .overlay-text {
