@@ -66,7 +66,7 @@
 				class="chat-input"
 				:disabled="!ready"
 				confirm-type="send"
-				placeholder="查找沧州市附近的充电站"
+				placeholder="输入问题，例如：从我的位置导航到北京大学"
 				placeholder-class="input-placeholder"
 				@confirm="onSend"
 			/>
@@ -101,11 +101,9 @@ const { state, loading, ready, active, init, send, cancel, disconnect, restoreHi
 const inputText = ref('')
 const scrollIntoId = ref('')
 
-/** 欢迎态示例提问 */
+/** 欢迎态示例提问：只保留项目最常用的一条 */
 const demoCards = [
-	{ icon: '🔍', label: '搜索北京大学', prompt: '请搜索北京大学' },
-	{ icon: '📍', label: '查找我附近的充电站', prompt: '查找我附近的充电站' },
-	{ icon: '🧭', label: '规划到北京大学的驾车路线', prompt: '请从我的当前位置规划到北京大学的驾车路线' }
+	{ icon: '📍', label: '查找沧州市附近的充电站', prompt: '查找沧州市附近的充电站' }
 ]
 
 /** 顶部连接状态 */
