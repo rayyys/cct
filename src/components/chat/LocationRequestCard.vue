@@ -61,7 +61,7 @@ function onLocate() {
 	locating.value = true
 	error.value = ''
 	submitted.value = true
-	submittedText.value = '已使用默认位置提交'
+	submittedText.value = '已使用默认位置（沧州市区）提交'
 	emit('submit', locationReplyText(props.block.purpose), fallbackLocation())
 	locating.value = false
 }
