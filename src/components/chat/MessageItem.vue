@@ -6,6 +6,8 @@
       · blocks 按首次出现顺序渲染：text / location_request / map_navigation，未知类型显示占位
       · 运行中：有内容时只在底部显示进度条，无内容时显示等待动效
       · 终态异常（失败/超时/中断/取消）：保留已有内容并显示提示，可重试
+  - 消息正文显式放开 user-select：uni-app H5 的 framework/base.css 在 html,body 上全局禁选，
+    而该属性可继承，不覆盖则气泡与卡片文字都无法选中复制；UI 控件仍保持禁选
 -->
 <template>
 	<view class="message-item" :id="'msg-' + message.id">
@@ -164,6 +166,9 @@ function onLocationSubmit(text, location) {
 	padding: 20rpx 28rpx;
 	display: flex;
 	flex-direction: column;
+	/* 覆盖框架 body 级的禁选，显式值对后代生效，Markdown 与卡片文字随之可选 */
+	-webkit-user-select: text;
+	user-select: text;
 }
 
 .user-text {
@@ -209,6 +214,8 @@ function onLocationSubmit(text, location) {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
+	-webkit-user-select: text;
+	user-select: text;
 }
 
 /* 过程提示 */
