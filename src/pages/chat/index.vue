@@ -10,7 +10,9 @@
 		<view class="top-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="top-bar-inner">
 				<view class="top-title-wrap">
-					<view class="top-logo">✦</view>
+					<view class="top-logo">
+						<AgentMark class="top-logo-icon" />
+					</view>
 					<text class="top-title">沧充停助手</text>
 				</view>
 				<view class="conn-tag" :class="connClass" @click="onReconnect">
@@ -28,7 +30,9 @@
 		>
 			<!-- 欢迎态 -->
 			<view v-if="!state.messages.length" class="welcome">
-				<view class="welcome-icon">✦</view>
+				<view class="welcome-icon">
+					<AgentMark class="welcome-mark" />
+				</view>
 				<view class="welcome-title">你好，我是沧充停助手</view>
 				<view class="welcome-desc">可以问我地点、搜索周边，或让我为你规划驾车路线。规划路线需要你的出发位置时，我会向你请求定位。</view>
 				<view class="demo-cards">
@@ -86,6 +90,7 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { LocationFilled } from '@element-plus/icons-vue'
 import MessageItem from '../../components/chat/MessageItem.vue'
+import AgentMark from '../../components/common/AgentMark.vue'
 import { useChatSession } from '../../composables/useChatSession.js'
 
 /** 状态栏高度（App 端沉浸式） */
@@ -252,7 +257,12 @@ onUnload(() => {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 28rpx;
+}
+
+/* 品牌标识图形：圆底 56rpx，图形占 ~70%，与消息头像同比例 */
+.top-logo-icon {
+	width: 40rpx;
+	height: 40rpx;
 }
 
 .top-title {
@@ -326,12 +336,17 @@ onUnload(() => {
 	border-radius: 50%;
 	background: linear-gradient(135deg, #6E85FF, #4C6FFF);
 	color: #ffffff;
-	font-size: 52rpx;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	box-shadow: 0 12rpx 32rpx rgba(76, 111, 255, 0.35);
 	margin-bottom: 32rpx;
+}
+
+/* 欢迎态大图标内的品牌标识图形 */
+.welcome-mark {
+	width: 76rpx;
+	height: 76rpx;
 }
 
 .welcome-title {

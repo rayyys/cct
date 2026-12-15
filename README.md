@@ -13,6 +13,7 @@
 - `map_navigation` 卡片：加载高德 JS SDK 做驾车规划并沿道路绘制，显示前端本次规划的距离与耗时（标注预估）；坐标系非 GCJ-02 时先真实转换
 - 同一会话上一轮未结束时禁止重复提交；会话 404 时自动清理并新建
 - 定位类图标用 Element Plus 的 `<el-icon><LocationFilled /></el-icon>`（品牌红 `#F53F3F`）；`main.js` 只全局注册 `ElIcon` 并引入 `element-plus/es/components/icon/style/css`，不引全量样式
+- 助手品牌标识（顶栏 logo、欢迎态大图标、消息头像）统一用 `components/common/AgentMark.vue`，设计源文件为 `src/icon/大模型.svg`：内联渲染 + `fill="currentColor"`，颜色和尺寸由使用处样式决定（当前均为蓝底白图标）
 
 ## 快速开始
 
