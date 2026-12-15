@@ -166,7 +166,7 @@ function onLocationSubmit(text, location) {
 
 .user-bubble {
 	max-width: 78%;
-	background: linear-gradient(135deg, #4C6FFF, #3B5BE8);
+	background: #F2F0F0;
 	border-radius: 24rpx 24rpx 8rpx 24rpx;
 	padding: 20rpx 28rpx;
 	display: flex;
@@ -177,7 +177,7 @@ function onLocationSubmit(text, location) {
 }
 
 .user-text {
-	color: #ffffff;
+	color: #000000;
 	font-size: 28rpx;
 	line-height: 1.6;
 	word-break: break-all;
@@ -189,7 +189,9 @@ function onLocationSubmit(text, location) {
 	align-items: center;
 	gap: 8rpx;
 	font-size: 22rpx;
-	color: rgba(255, 255, 255, 0.85);
+	/* 气泡改浅底后原来的半透明白字会看不见；
+	   22rpx 小字用次级文本灰 #4E5969（对比度 ~6:1），更浅的 #86909C 在浅底上不够可读 */
+	color: #4E5969;
 }
 
 /* 定位标记：与地图终点、失败态同一红色 */

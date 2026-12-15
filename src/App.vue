@@ -16,6 +16,6 @@ export default {
 /* 每个页面公共 css */
 page,
 body {
-  background: #f5f7fa;
+  background: #faf9f9;
 }
 </style>
