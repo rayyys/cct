@@ -209,8 +209,8 @@ function onLocationSubmit(text, location) {
 }
 
 .avatar {
-	width: 64rpx;
-	height: 64rpx;
+	width: 84rpx;
+	height: 84rpx;
 	border-radius: 50%;
 	background: linear-gradient(135deg, #6E85FF, #4C6FFF);
 	display: flex;
@@ -223,8 +223,8 @@ function onLocationSubmit(text, location) {
 /* 内联 svg 头像：尺寸给盒子，颜色由 currentColor 传给 path 的 fill */
 .avatar-icon {
 	display: block;
-	width: 40rpx;
-	height: 40rpx;
+	width: 60rpx;
+	height: 60rpx;
 	color: #ffffff;
 }
 
