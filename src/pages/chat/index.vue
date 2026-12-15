@@ -38,7 +38,7 @@
 						class="demo-card"
 						@click="onSendText(card.prompt)"
 					>
-						<text class="demo-card-icon">{{ card.icon }}</text>
+						<el-icon class="demo-card-icon"><LocationFilled /></el-icon>
 						<view class="demo-card-texts">
 							<text class="demo-card-label">{{ card.label }}</text>
 						</view>
@@ -84,6 +84,7 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
+import { LocationFilled } from '@element-plus/icons-vue'
 import MessageItem from '../../components/chat/MessageItem.vue'
 import { useChatSession } from '../../composables/useChatSession.js'
 
@@ -101,9 +102,9 @@ const { state, loading, ready, active, init, send, cancel, disconnect, restoreHi
 const inputText = ref('')
 const scrollIntoId = ref('')
 
-/** 欢迎态示例提问：只保留项目最常用的一条 */
+/** 欢迎态示例提问：只保留项目最常用的一条（图标统一用 el-icon 渲染，不再走数据字段） */
 const demoCards = [
-	{ icon: '📍', label: '查找沧州市附近的充电站', prompt: '查找沧州市附近的充电站' }
+	{ label: '查找沧州市附近的充电站', prompt: '查找沧州市附近的充电站' }
 ]
 
 /** 顶部连接状态 */
@@ -372,6 +373,7 @@ onUnload(() => {
 
 .demo-card-icon {
 	font-size: 36rpx;
+	color: #F53F3F;
 	flex-shrink: 0;
 }
 

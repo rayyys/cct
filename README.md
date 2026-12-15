@@ -12,6 +12,7 @@
 - `location_request` 卡片：用户主动点击后通过高德定位获取 GCJ-02 坐标，随下一条消息提交 `location`
 - `map_navigation` 卡片：加载高德 JS SDK 做驾车规划并沿道路绘制，显示前端本次规划的距离与耗时（标注预估）；坐标系非 GCJ-02 时先真实转换
 - 同一会话上一轮未结束时禁止重复提交；会话 404 时自动清理并新建
+- 定位类图标用 Element Plus 的 `<el-icon><LocationFilled /></el-icon>`（品牌红 `#F53F3F`）；`main.js` 只全局注册 `ElIcon` 并引入 `element-plus/es/components/icon/style/css`，不引全量样式
 
 ## 快速开始
 
@@ -57,5 +58,6 @@ scripts/smoke.mjs                 端到端协议冒烟脚本
 ## 已知边界
 
 - 地图与定位依赖浏览器能力，仅 H5 端可用；非 HTTPS 环境下浏览器可能拒绝精确定位，高德会降级为 IP 粗定位并在提交时提示
+- Element Plus 仅用于图标（`el-icon` + `@element-plus/icons-vue`），属纯 DOM 组件，只适用于 H5 端；若后续需要更多组件，建议改 `unplugin-vue-components` 按需引入而不是根入口导入
 - 高德安全密钥目前通过 `.env.local` 注入前端，仅用于联调；正式环境应改为服务端代理
 - 未实现历史分页按钮（一次读取最近 100 轮）、会话列表与手动压缩入口

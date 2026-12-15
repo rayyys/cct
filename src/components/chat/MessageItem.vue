@@ -15,7 +15,10 @@
 		<view v-if="message.role === 'user'" class="user-row">
 			<view class="user-bubble">
 				<text class="user-text">{{ message.text }}</text>
-				<text v-if="message.location" class="user-loc">📍 已附带当前位置</text>
+				<view v-if="message.location" class="user-loc">
+					<el-icon class="user-loc-icon"><LocationFilled /></el-icon>
+					<text>已附带当前位置</text>
+				</view>
 			</view>
 		</view>
 
@@ -81,6 +84,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { LocationFilled } from '@element-plus/icons-vue'
 import MarkdownBlock from './MarkdownBlock.vue'
 import LocationRequestCard from './LocationRequestCard.vue'
 import NavigationMapCard from './NavigationMapCard.vue'
@@ -180,8 +184,17 @@ function onLocationSubmit(text, location) {
 
 .user-loc {
 	margin-top: 8rpx;
+	display: flex;
+	align-items: center;
+	gap: 8rpx;
 	font-size: 22rpx;
 	color: rgba(255, 255, 255, 0.85);
+}
+
+/* 定位标记：与地图终点、失败态同一红色 */
+.user-loc-icon {
+	font-size: 24rpx;
+	color: #F53F3F;
 }
 
 /* 助手消息 */

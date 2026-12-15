@@ -10,7 +10,7 @@
 <template>
 	<view class="loc-card">
 		<view class="loc-icon-wrap">
-			<text class="loc-icon">📍</text>
+			<el-icon class="loc-icon"><LocationFilled /></el-icon>
 		</view>
 		<view class="loc-body">
 			<text class="loc-reason">{{ block.reason || '需要你的位置' }}</text>
@@ -29,6 +29,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { LocationFilled } from '@element-plus/icons-vue'
 import { locationReplyText } from '../../services/chatStore.js'
 
 const props = defineProps({
@@ -91,7 +92,9 @@ function onLocate() {
 }
 
 .loc-icon {
+	/* el-icon 尺寸跟随 font-size，图标靠 fill:currentColor 继承这里的红 */
 	font-size: 32rpx;
+	color: #F53F3F;
 }
 
 .loc-body {
