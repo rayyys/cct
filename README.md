@@ -20,10 +20,10 @@
 ```powershell
 Copy-Item .env.example .env.local   # 填入 token / 代理地址 / 高德 key
 npm install
-npm run dev:h5                      # http://localhost:5173/cct/（base 取自 manifest 的 h5.router.base）
+npm run dev:h5                      # http://localhost:5173（base 取自 manifest 的 h5.router.base）
 ```
 
-`.env.local` 字段说明见 [.env.example](.env.example)。开发期 `VITE_API_BASE` 那个前缀（默认 `/cct/api`）由 Vite 代理转发到 `VITE_PROXY_TARGET`，并在代理阶段还原成后端的 `/api`，因此本地与 nginx 部署行为一致，同时规避跨域白名单。
+`.env.local` 字段说明见 [.env.example](.env.example)。开发期 `VITE_API_BASE` 那个前缀（默认 `/api`）由 Vite 代理转发到 `VITE_PROXY_TARGET`；若改成子路径前缀（如 `/cct/api`），代理阶段会自动还原成后端的 `/api`，因此本地与 nginx 部署行为一致，同时规避跨域白名单。
 
 > ⚠️ **变量语义不同**：对接文档里的 `{API_BASE}` 和密钥文件里的 `Base_url` 都是「协议+主机+端口」，**不含** `/api`（接口写作 `{API_BASE}/api/sessions`）；而本项目的 `API_BASE` 直接参与拼接（`${API_BASE}/sessions`），**必须含** `/api`。为消除歧义，新增了 `VITE_API_ORIGIN`（语义与文档完全一致，代码自动补 `/api`）。两种填法都能得到正确结果，规则见 [src/utils/apiBase.js](src/utils/apiBase.js)，构建时会在终端打印解析结果。
 
@@ -33,9 +33,11 @@ npm run dev:h5                      # http://localhost:5173/cct/（base 取自 m
 
 | 方案 | `h5.router.base` | `VITE_API_BASE` | 适用 |
 | --- | --- | --- | --- |
-| **子路径（当前默认）** | `/cct/` | `/cct/api` | 与同服务器其他项目共用 80 端口，避开安全组与 `default_server` 冲突 |
-| 根路径同源 | `/` | `/api` | 本域名独占 80 |
-| 前端直连后端 | `/` 或 `/cct/` | 改用 `VITE_API_ORIGIN` | 不想配反代；必须把页面来源报给后端加 CORS 白名单，否则预检 403 |
+| **根路径独立站点（当前默认）** | `/` | `/api` | 独占一个端口（如 `:8080`）或独占域名；安全组需放行该端口 |
+| 子路径共用站点 | `/cct/` | `/cct/api` | 与同服务器其他项目共用 80，避开 `default_server` 冲突 |
+| 前端直连后端 | 同上两种之一 | 改用 `VITE_API_ORIGIN` | 不想配反代；必须把页面来源报给后端加 CORS 白名单，否则预检 403 |
+
+> ⚠️ **`base` 与真实部署路径不一致会直接白屏**：资源引用会指向 `/cct/assets/xxx.js` 而服务器上实际在 `/assets/xxx.js`，控制台表现为三条 `404 (Not Found)` 而 `index.html` 本身能加载。改 `base` 后必须重新 `npm run build:h5` 并重新上传产物。
 
 子路径部署时 `h5.router.base` 与 `VITE_API_BASE` 必须同步，否则 `/api` 会被同 server 里其他项目的 `location /api/` 接走（症状：接口返回另一个项目的 404 或 HTML）。构建时 [vite.config.js](vite.config.js) 会读 manifest 校验并打印告警。
 
