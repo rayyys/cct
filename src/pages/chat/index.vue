@@ -372,7 +372,7 @@ onUnload(() => {
 }
 
 .demo-card-icon {
-	font-size: 36rpx;
+	font-size: 44rpx;
 	color: #F53F3F;
 	flex-shrink: 0;
 }

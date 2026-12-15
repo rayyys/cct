@@ -93,7 +93,7 @@ function onLocate() {
 
 .loc-icon {
 	/* el-icon 尺寸跟随 font-size，图标靠 fill:currentColor 继承这里的红 */
-	font-size: 32rpx;
+	font-size: 44rpx;
 	color: #F53F3F;
 }
 
