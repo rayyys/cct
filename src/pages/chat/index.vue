@@ -222,13 +222,13 @@ onUnload(() => {
 	height: 100dvh;
 	display: flex;
 	flex-direction: column;
-	background: #FAF9F9;
+	background: #FEFEFE;
 	position: relative;
 }
 
 /* 顶部栏 */
 .top-bar {
-	background: rgba(250, 249, 249, 0.96);
+	background: rgba(254, 254, 254, 0.96);
 	backdrop-filter: blur(10px);
 	z-index: 10;
 	flex-shrink: 0;

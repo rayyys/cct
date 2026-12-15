@@ -11,7 +11,7 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "沧充停助手",
-    "navigationBarBackgroundColor": "#FAF9F9",
-    "backgroundColor": "#FAF9F9"
+    "navigationBarBackgroundColor": "#FEFEFE",
+    "backgroundColor": "#FEFEFE"
   }
 }
