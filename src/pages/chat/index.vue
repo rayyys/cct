@@ -1,6 +1,6 @@
 <!--
   对话主页面（单会话）
-  - 顶部栏：标题 + 连接状态
+  - 顶部栏：发起新会话（最左）+ 居中标题 + 连接状态（无图标）
   - 中部消息流：空对话欢迎态（示例提问）/ 消息列表，自动滚动到最新
   - 底部输入区：输入框 + 发送；运行中变为「停止」（调用取消接口，不是仅断开 SSE）
   - 进入页面：恢复本地会话 → 读取历史重建消息 → 活动运行续订 SSE
@@ -9,12 +9,11 @@
 	<view class="chat-page">
 		<view class="top-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
 			<view class="top-bar-inner">
-				<view class="top-title-wrap">
-					<view class="top-logo">
-						<AgentMark class="top-logo-icon" />
-					</view>
-					<text class="top-title">沧充停助手</text>
+				<!-- 最左侧发起新会话：协议无删除会话接口，这里只是换一个新 session_id，旧会话仍留在后端 -->
+				<view class="new-session-btn" :class="{ disabled: resetting }" @click="onNewSession">
+					<text class="new-session-text">{{ resetting ? '创建中…' : '发起新会话' }}</text>
 				</view>
+				<text class="top-title">沧充停助手</text>
 				<view class="conn-tag" :class="connClass" @click="onReconnect">
 					<view class="conn-dot"></view>
 					<text class="conn-text">{{ connText }}</text>
@@ -102,10 +101,12 @@ try {
 	statusBarHeight.value = 0
 }
 
-const { state, loading, ready, active, init, send, cancel, disconnect, restoreHistory } = useChatSession()
+const { state, loading, ready, active, init, reset, send, cancel, disconnect, restoreHistory } = useChatSession()
 
 const inputText = ref('')
 const scrollIntoId = ref('')
+/** 新会话创建中，用于按钮置灰防重复点击 */
+const resetting = ref(false)
 
 /** 欢迎态示例提问：只保留项目最常用的一条（图标统一用 el-icon 渲染，不再走数据字段） */
 const demoCards = [
@@ -191,6 +192,31 @@ function onStop() {
 	cancel()
 }
 
+/** 顶栏「发起新会话」：二次确认后换会话；进行中的轮次不再保留，旧 run 在后端自行结束 */
+function onNewSession() {
+	if (resetting.value) return
+	uni.showModal({
+		title: '发起新会话',
+		content: active.value
+			? '当前还有进行中的轮次，新会话会放弃它并清空页面记录，继续？'
+			: '将清空当前页面记录并开始新会话，继续？',
+		confirmText: '继续',
+		cancelText: '取消',
+		success: async (res) => {
+			if (!res.confirm) return
+			resetting.value = true
+			try {
+				await reset()
+				toast('已开始新会话')
+			} catch (e) {
+				toast(`新建会话失败：${(e && e.message) || '请稍后重试'}`)
+			} finally {
+				resetting.value = false
+			}
+		}
+	})
+}
+
 /** 点击顶部连接状态：未连接时重新初始化，已连接空闲时重新拉取历史 */
 async function onReconnect() {
 	if (!ready.value) {
@@ -236,42 +262,49 @@ onUnload(() => {
 
 .top-bar-inner {
 	height: 100rpx;
-	display: flex;
+	/* 三列网格：两侧各占 1fr，标题才能真居中，不会被左右宽度差推偏 */
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
 	align-items: center;
-	justify-content: space-between;
 	padding: 0 28rpx;
 }
 
-.top-title-wrap {
+/* 发起新会话：与右侧连接状态同一胶囊规格 */
+.new-session-btn {
+	justify-self: start;
 	display: flex;
 	align-items: center;
-	gap: 14rpx;
+	padding: 8rpx 20rpx;
+	border-radius: 28rpx;
+	background: #ffffff;
+	border: 2rpx solid #E3E6EA;
+	transition: transform 0.12s ease, opacity 0.12s ease;
 }
 
-.top-logo {
-	width: 56rpx;
-	height: 56rpx;
-	border-radius: 50%;
-	background: linear-gradient(135deg, #6E85FF, #4C6FFF);
-	color: #ffffff;
-	display: flex;
-	align-items: center;
-	justify-content: center;
+.new-session-btn:active {
+	transform: scale(0.96);
+	opacity: 0.8;
 }
 
-/* 品牌标识图形：圆底 56rpx，图形占 ~70%，与消息头像同比例 */
-.top-logo-icon {
-	width: 40rpx;
-	height: 40rpx;
+.new-session-btn.disabled {
+	opacity: 0.45;
+}
+
+.new-session-text {
+	font-size: 22rpx;
+	color: #4E5969;
 }
 
 .top-title {
+	justify-self: center;
 	font-size: 34rpx;
 	font-weight: 600;
 	color: #1D2129;
+	white-space: nowrap;
 }
 
 .conn-tag {
+	justify-self: end;
 	display: flex;
 	align-items: center;
 	gap: 8rpx;

@@ -202,6 +202,32 @@ export function useChatSession() {
     }
   }
 
+  /**
+   * 发起新会话：换一个新的 session_id 并清空当前消息。
+   * 协议没有删除会话的公开接口（后端只支持 GET/POST/OPTIONS），旧会话及其
+   * Agent 上下文仍留在后端 GET /api/sessions 列表里，这里只是不再使用它；
+   * 用于会话上下文损坏（invalid_session_file 一类失败）时的绕行。
+   * 先建会话再清理：创建失败时抛出，当前对话保持原样不动。
+   * @returns {Promise<string>} 新的 session_id
+   */
+  async function reset() {
+    const session = await createSession()
+    // 断开旧订阅循环，否则旧 run 的事件还会往 state 里写
+    subscribeToken += 1
+    abortCurrent()
+    clearSessionId()
+    state.sessionId = session.id
+    writeSessionId(session.id)
+    state.messages = []
+    state.activeRunId = null
+    state.runStatus = 'idle'
+    state.error = null
+    state.lastEventId = 0
+    ready.value = true
+    loading.value = false
+    return session.id
+  }
+
   // ---------------------------------------------------------------- 提交 / 取消
 
   /**
@@ -289,6 +315,7 @@ export function useChatSession() {
     ready,
     active,
     init,
+    reset,
     restoreHistory,
     send,
     cancel,
