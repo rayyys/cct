@@ -5,7 +5,7 @@
   "description": "沧充停 AI 助手（最小可行性版本，H5 端）",
   "scripts": {
     "dev:h5": "uni",
-    "build:h5": "uni build",
+    "build:h5": "uni build --outDir dist",
     "test": "node --test tests/"
   },
   "dependencies": {

@@ -6,7 +6,7 @@
 import { createSseParser } from '../src/utils/sseParser.js'
 import { createState, isFinalStatus, startRun, applyEvent, buildFromHistory } from '../src/services/chatStore.js'
 
-const [apiBase = 'http://36.133.127.208:8000/api', token = '', message = '请搜索北京大学'] = process.argv.slice(2)
+const [apiBase = '/demo-api', token = '', message = '请搜索北京大学'] = process.argv.slice(2)
 const headers = { Authorization: `Bearer ${token}` }
 
 async function json(path, options = {}) {
