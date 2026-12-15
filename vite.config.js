@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import uni from '@dcloudio/vite-plugin-uni'
+import { resolveApiBase, describeApiBase } from './src/utils/apiBase.js'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 
@@ -9,6 +10,9 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 export default defineConfig(({ mode }) => {
   // 读取项目根目录的 .env / .env.local（含非 VITE_ 前缀的代理地址）
   const env = loadEnv(mode, root, '')
+  // 把后端地址的归一化结果打到终端：部署时一眼看出填的是同源前缀还是直连地址，
+  // 避免把密钥信息.txt 里不含 /api 的 Base_url 原样填进去导致全站 404
+  console.log('[cct] API_BASE =', describeApiBase(resolveApiBase({ origin: env.VITE_API_ORIGIN, base: env.VITE_API_BASE })))
   return {
     // 显式钉住 env 文件目录为项目根，避免 uni 插件把 root 改到 src 后读不到 .env.local
     envDir: root,

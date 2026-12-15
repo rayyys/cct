@@ -23,7 +23,45 @@ npm install
 npm run dev:h5                      # http://localhost:5173
 ```
 
-`.env.local` 字段说明见 [.env.example](.env.example)。开发期请求 `/api` 由 Vite 代理转发到 `VITE_PROXY_TARGET`，规避跨域白名单；部署时把 `VITE_API_BASE` 指向后端真实地址。
+`.env.local` 字段说明见 [.env.example](.env.example)。开发期请求 `/api` 由 Vite 代理转发到 `VITE_PROXY_TARGET`，规避跨域白名单。
+
+> ⚠️ **变量语义不同**：对接文档里的 `{API_BASE}` 和密钥文件里的 `Base_url` 都是「协议+主机+端口」，**不含** `/api`（接口写作 `{API_BASE}/api/sessions`）；而本项目的 `API_BASE` 直接参与拼接（`${API_BASE}/sessions`），**必须含** `/api`。为消除歧义，新增了 `VITE_API_ORIGIN`（语义与文档完全一致，代码自动补 `/api`）。两种填法都能得到正确结果，规则见 [src/utils/apiBase.js](src/utils/apiBase.js)，构建时会在终端打印解析结果。
+
+## 部署（H5 静态产物）
+
+`npm run build:h5` 产出纯静态文件，**Vite 的 `server.proxy` 在生产构建里不存在**，必须自行解决 `/api` 的去向。两种方案：
+
+| 方案 | `VITE_API_BASE` / `VITE_API_ORIGIN` | 依赖条件 |
+| --- | --- | --- |
+| 同源反代（推荐） | `VITE_API_BASE=/api`（默认值，不改） | nginx 反代 `/api` 到后端；**不需**后端加 CORS 白名单 |
+| 前端直连后端 | `VITE_API_ORIGIN=http://<后端地址>` | 必须把页面来源（协议+域名+端口）报给后端加白名单，否则预检 403 |
+
+同源反代的 nginx 要点（对接文档第 9 节明确要求「部署网关需要关闭 SSE 缓冲并保持足够长的读取超时」）：
+
+```nginx
+location / {
+    root /var/www/cct;      # dist/build/h5 的内容
+    try_files $uri $uri/ /index.html;
+}
+location /api/ {
+    proxy_pass http://<后端地址>;
+    proxy_http_version 1.1;
+    proxy_buffering off;          # 不加则流式回复会憋住或提前断
+    proxy_read_timeout 3600s;     # SSE 长连接，默认 60s 会被掐断
+    proxy_set_header Connection '';
+}
+```
+
+部署自检顺序（先定层，再改配置）：
+
+1. 外网机器 `Test-NetConnection <公网IP> -Port <端口>` 不通 → 依次查服务监听地址（要 `0.0.0.0`）、服务器自身 `firewalld`/`ufw`、阿里云安全组入方向、实例是否真有公网 IP；
+2. TCP 通但页面白屏 → 静态资源路径或 nginx `root` 指错；
+3. 页面正常但发消息报错 → 看状态码：404 多为本节的 `/api` 语义问题，403 是 CORS 白名单，超时/断流是 SSE 缓冲没关；
+4. 地图和定位不可用 → 高德 JS API Key 绑定了域名白名单，新域名/IP 要去高德开放平台添加；非 HTTPS 环境浏览器还会拒绝精确定位。
+
+**不要把开发服务器当公网服务跑**：vite dev server 无鉴权、会暴露源码映射，且 SSE 代理链路脆弱。公网入口应该是 nginx 托管静态产物。
+
+另需注意：`VITE_API_TOKEN` 是构建期写进 JS 产物的固定 token，公网开放后 F12 可直接取得。内网联调可接受，对外开放前至少在 nginx 上挡一层（Basic Auth 或 IP 白名单），中期应改为服务端注入。
 
 ## 其他命令
 
@@ -51,6 +89,7 @@ src/
     sseParser.js                  SSE 分帧解析（可单测）
     amap.js                       高德 SDK 懒加载、定位、驾车规划
     coordTransform.js             WGS-84 → GCJ-02
+    apiBase.js                    后端地址归一化（兼容文档 {API_BASE} 与本项目含 /api 的两种写法）
     config.js                     环境变量读取口
 tests/                            node --test 单元测试
 scripts/smoke.mjs                 端到端协议冒烟脚本
