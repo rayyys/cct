@@ -20,44 +20,72 @@
 ```powershell
 Copy-Item .env.example .env.local   # 填入 token / 代理地址 / 高德 key
 npm install
-npm run dev:h5                      # http://localhost:5173
+npm run dev:h5                      # http://localhost:5173/cct/（base 取自 manifest 的 h5.router.base）
 ```
 
-`.env.local` 字段说明见 [.env.example](.env.example)。开发期请求 `/api` 由 Vite 代理转发到 `VITE_PROXY_TARGET`，规避跨域白名单。
+`.env.local` 字段说明见 [.env.example](.env.example)。开发期 `VITE_API_BASE` 那个前缀（默认 `/cct/api`）由 Vite 代理转发到 `VITE_PROXY_TARGET`，并在代理阶段还原成后端的 `/api`，因此本地与 nginx 部署行为一致，同时规避跨域白名单。
 
 > ⚠️ **变量语义不同**：对接文档里的 `{API_BASE}` 和密钥文件里的 `Base_url` 都是「协议+主机+端口」，**不含** `/api`（接口写作 `{API_BASE}/api/sessions`）；而本项目的 `API_BASE` 直接参与拼接（`${API_BASE}/sessions`），**必须含** `/api`。为消除歧义，新增了 `VITE_API_ORIGIN`（语义与文档完全一致，代码自动补 `/api`）。两种填法都能得到正确结果，规则见 [src/utils/apiBase.js](src/utils/apiBase.js)，构建时会在终端打印解析结果。
 
 ## 部署（H5 静态产物）
 
-`npm run build:h5` 产出纯静态文件，**Vite 的 `server.proxy` 在生产构建里不存在**，必须自行解决 `/api` 的去向。两种方案：
+`npm run build:h5` 产出纯静态文件，**Vite 的 `server.proxy` 在生产构建里不存在**，必须自行解决 API 前缀的去向。三种方案：
 
-| 方案 | `VITE_API_BASE` / `VITE_API_ORIGIN` | 依赖条件 |
-| --- | --- | --- |
-| 同源反代（推荐） | `VITE_API_BASE=/api`（默认值，不改） | nginx 反代 `/api` 到后端；**不需**后端加 CORS 白名单 |
-| 前端直连后端 | `VITE_API_ORIGIN=http://<后端地址>` | 必须把页面来源（协议+域名+端口）报给后端加白名单，否则预检 403 |
+| 方案 | `h5.router.base` | `VITE_API_BASE` | 适用 |
+| --- | --- | --- | --- |
+| **子路径（当前默认）** | `/cct/` | `/cct/api` | 与同服务器其他项目共用 80 端口，避开安全组与 `default_server` 冲突 |
+| 根路径同源 | `/` | `/api` | 本域名独占 80 |
+| 前端直连后端 | `/` 或 `/cct/` | 改用 `VITE_API_ORIGIN` | 不想配反代；必须把页面来源报给后端加 CORS 白名单，否则预检 403 |
 
-同源反代的 nginx 要点（对接文档第 9 节明确要求「部署网关需要关闭 SSE 缓冲并保持足够长的读取超时」）：
+子路径部署时 `h5.router.base` 与 `VITE_API_BASE` 必须同步，否则 `/api` 会被同 server 里其他项目的 `location /api/` 接走（症状：接口返回另一个项目的 404 或 HTML）。构建时 [vite.config.js](vite.config.js) 会读 manifest 校验并打印告警。
+
+> 为什么 base 必须写在 `manifest.json` 而不是 `vite.config.js`：uni-app 的 `createWebHashHistory(routerBase)` 只从 manifest 取 `h5.router.base`（见 `uni-h5` 的 `initHistory`），只改 vite `base` 会让资源前缀与路由 base 不一致，生成的链接会跳离子路径。
+
+子路径部署的 nginx 要点（接在已有 server 块里，**不要新建带 `default_server` 的块**，一个端口只能有一个）：
 
 ```nginx
-location / {
-    root /var/www/cct;      # dist/build/h5 的内容
-    try_files $uri $uri/ /index.html;
-}
-location /api/ {
-    proxy_pass http://<后端地址>;
-    proxy_http_version 1.1;
-    proxy_buffering off;          # 不加则流式回复会憋住或提前断
-    proxy_read_timeout 3600s;     # SSE 长连接，默认 60s 会被掐断
-    proxy_set_header Connection '';
-}
+    # 前端产物：把 dist/build/h5 的内容放到 /var/www/cct
+    location /cct/ {
+        alias /var/www/cct/;               # 结尾斜杠必须有
+        index index.html;
+        try_files $uri $uri/ /cct/index.html;
+    }
+
+    # index.html 永不缓存，避免发版后浏览器拿旧包
+    location = /cct/index.html {
+        alias /var/www/cct/index.html;
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+    }
+
+    # API + SSE 反代（对接文档第 9 节：网关需关闭 SSE 缓冲并保持足够长读取超时）
+    location /cct/api/ {
+        proxy_pass http://<后端地址>/api/;   # 保留 /api 前缀，不要学其他项目剔掉
+
+        proxy_http_version 1.1;
+        proxy_set_header Connection '';     # 清掉 close，否则长连接复用不了
+        proxy_buffering off;                # ★ 不加则流式回复会憋住不出
+        proxy_read_timeout 3600s;           # ★ 默认的几十秒对 SSE 太短
+        proxy_send_timeout 3600s;
+
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Authorization / Last-Event-ID 默认透传，不用显式写
+    }
 ```
+
+> nginx 的 `add_header` 不向上继承：子 `location` 里只要写了任意 `add_header`，server 级的安全头就全部失效。需要时在子块里重声明。
 
 部署自检顺序（先定层，再改配置）：
 
-1. 外网机器 `Test-NetConnection <公网IP> -Port <端口>` 不通 → 依次查服务监听地址（要 `0.0.0.0`）、服务器自身 `firewalld`/`ufw`、阿里云安全组入方向、实例是否真有公网 IP；
-2. TCP 通但页面白屏 → 静态资源路径或 nginx `root` 指错；
-3. 页面正常但发消息报错 → 看状态码：404 多为本节的 `/api` 语义问题，403 是 CORS 白名单，超时/断流是 SSE 缓冲没关；
-4. 地图和定位不可用 → 高德 JS API Key 绑定了域名白名单，新域名/IP 要去高德开放平台添加；非 HTTPS 环境浏览器还会拒绝精确定位。
+0. 同服务器上已有一个能从**外网**打开的项目在用 80 端口 → 安全组入方向对 80 是好的，不要怀疑被篡改，直接走子路径；
+1. 在**服务器本机** `curl -i http://127.0.0.1/cct/` → 验证 nginx 配置本身（这步不过跟安全组无关）；
+2. 在**服务器本机** `curl -i -X POST http://<后端地址>/api/sessions -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d '{}'` → 验证后端允许这台机访问。后端有来源 IP 白名单时这步会超时，需把服务器出口 IP 报给后端；
+3. 外网机器 `Test-NetConnection <公网IP> -Port <端口>` 不通 → 依次查服务监听地址（要 `0.0.0.0`）、服务器自身 `firewalld`/`ufw`、安全组入方向、实例是否真有公网 IP；
+4. TCP 通但页面白屏 → 静态资源路径或 `alias`/`root` 指错（子路径部署忘了改 `h5.router.base` 也是这个症状）；
+5. 页面正常但发消息报错 → 看状态码：404 多为本节的 `/api` 语义或子路径不一致，403 是 CORS 白名单，超时/断流是 SSE 缓冲没关；
+6. 地图和定位不可用 → 高德 JS API Key 绑定了域名白名单，新域名/IP 要去高德开放平台添加；非 HTTPS 环境浏览器还会拒绝精确定位。
 
 **不要把开发服务器当公网服务跑**：vite dev server 无鉴权、会暴露源码映射，且 SSE 代理链路脆弱。公网入口应该是 nginx 托管静态产物。
 

@@ -68,6 +68,34 @@ export function isAbsoluteApiBase(value) {
 }
 
 /**
+ * 由 API_BASE 推导 Vite 开发代理规则，让 dev 与 nginx 部署行为一致：
+ * 部署在子路径（如 /cct/api）时，本地开发也用 /cct/api，代理时剔掉子路径前缀还原成后端的 /api。
+ * @param {string} apiBase resolveApiBase 的结果
+ * @param {string} [backendPrefix] 后端真实前缀，对接文档固定为 /api
+ * @returns {{key: string, rewrite?: (path: string) => string} | null} 绝对地址无需代理，返回 null
+ */
+export function createProxyRule(apiBase, backendPrefix = API_PREFIX) {
+  if (isAbsoluteApiBase(apiBase)) return null
+  const key = apiBase || API_PREFIX
+  if (key === backendPrefix) return { key }
+  // 用 slice 而不是正则替换，避开路径里 / 和 . 的转义问题
+  return { key, rewrite: path => `${backendPrefix}${path.slice(key.length)}` }
+}
+
+/**
+ * 子路径部署时校验 API 前缀是否落在同一子路径下。
+ * 共用一个 server 块时，`/api` 会被同服务器上其他项目的 location 抢走，症状是接口返回别人的 404/HTML。
+ * @returns {string|null} 返回给用户的修正建议，无冲突返回 null
+ */
+export function checkSubpathConsistency(apiBase, manifestBase) {
+  if (isAbsoluteApiBase(apiBase)) return null
+  const dir = trimSlash(String(manifestBase || '/'))
+  if (!dir) return null
+  if (apiBase === dir || apiBase.startsWith(`${dir}/`)) return null
+  return `${dir}/api`
+}
+
+/**
  * 页面协议与后端协议是否冲突（HTTPS 页面调 HTTP 后端会被按混合内容拦截，
  * 对接文档第 9 节也要求 HTTPS 页面调用 HTTPS 后端）
  */

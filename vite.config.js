@@ -1,18 +1,52 @@
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import uni from '@dcloudio/vite-plugin-uni'
-import { resolveApiBase, describeApiBase } from './src/utils/apiBase.js'
+import {
+  resolveApiBase, describeApiBase, createProxyRule, checkSubpathConsistency
+} from './src/utils/apiBase.js'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
+
+// 读 manifest.json 里的 h5.router.base（子路径部署的唯一真源）。
+// 必须改 manifest 而不是只改 vite base：uni-app 的 createWebHashHistory(routerBase)
+// 只从 manifest 取 router.base，两处不一致会让生成的链接跳离子路径。
+// manifest 允许块注释与行注释，解析前先剔掉。
+function readManifestBase() {
+  try {
+    const raw = fs
+      .readFileSync(path.join(root, 'src', 'manifest.json'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+    const json = JSON.parse(raw)
+    return (json.h5 && json.h5.router && json.h5.router.base) || '/'
+  } catch (e) {
+    // 解析失败不影响构建，只失去一致性告警；uni 自己会报 manifest 语法错误
+    return '/'
+  }
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   // 读取项目根目录的 .env / .env.local（含非 VITE_ 前缀的代理地址）
   const env = loadEnv(mode, root, '')
-  // 把后端地址的归一化结果打到终端：部署时一眼看出填的是同源前缀还是直连地址，
-  // 避免把密钥信息.txt 里不含 /api 的 Base_url 原样填进去导致全站 404
-  console.log('[cct] API_BASE =', describeApiBase(resolveApiBase({ origin: env.VITE_API_ORIGIN, base: env.VITE_API_BASE })))
+  const apiBase = resolveApiBase({ origin: env.VITE_API_ORIGIN, base: env.VITE_API_BASE })
+  const manifestBase = readManifestBase()
+  const proxyRule = createProxyRule(apiBase)
+
+  // 部署时一眼看出填成了哪种形式，避免把密钥文件里不含 /api 的 Base_url 原样填进去
+  console.log(`[cct] 部署路径 = ${manifestBase}｜API_BASE =`, describeApiBase(apiBase))
+
+  // 子路径部署下 API 前缀必须跟着进子路径，否则 /api 会被同 server 里其他项目的 location 接管
+  const suggestion = checkSubpathConsistency(apiBase, manifestBase)
+  if (suggestion) {
+    console.warn(
+      `[cct] 配置不一致：h5.router.base = ${manifestBase} 但 VITE_API_BASE = ${apiBase}，` +
+        `同源部署时请求会被 nginx 里其他项目接走。请改为 VITE_API_BASE=${suggestion}`
+    )
+  }
+
   return {
     // 显式钉住 env 文件目录为项目根，避免 uni 插件把 root 改到 src 后读不到 .env.local
     envDir: root,
@@ -20,24 +54,27 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 5173,
-      // 开发期把 /api 代理到后端，绕开跨域白名单；SSE 响应走 http-proxy 流式转发，不做缓冲
-      proxy: env.VITE_PROXY_TARGET
-        ? {
-            '/api': {
-              target: env.VITE_PROXY_TARGET,
-              changeOrigin: true,
-              // SSE 长连接：不压缩、不缓存，保持流式透传
-              configure: proxy => {
-                proxy.on('proxyRes', proxyRes => {
-                  if (String(proxyRes.headers['content-type'] || '').includes('text/event-stream')) {
-                    proxyRes.headers['cache-control'] = 'no-cache, no-transform'
-                    proxyRes.headers['x-accel-buffering'] = 'no'
-                  }
-                })
+      // 开发期把 API_BASE 前缀代理到后端，绕开跨域白名单；代理 key 跟随 API_BASE，
+      // 子路径部署（如 /cct/api）时由 rewrite 还原成后端的 /api，保证 dev 与 nginx 行为一致
+      proxy:
+        env.VITE_PROXY_TARGET && proxyRule
+          ? {
+              [proxyRule.key]: {
+                target: env.VITE_PROXY_TARGET,
+                changeOrigin: true,
+                ...(proxyRule.rewrite ? { rewrite: proxyRule.rewrite } : null),
+                // SSE 长连接：不压缩、不缓存，保持流式透传
+                configure: proxy => {
+                  proxy.on('proxyRes', proxyRes => {
+                    if (String(proxyRes.headers['content-type'] || '').includes('text/event-stream')) {
+                      proxyRes.headers['cache-control'] = 'no-cache, no-transform'
+                      proxyRes.headers['x-accel-buffering'] = 'no'
+                    }
+                  })
+                }
               }
             }
-          }
-        : undefined
+          : undefined
     },
     css: {
       preprocessorOptions: {
