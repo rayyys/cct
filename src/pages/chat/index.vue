@@ -366,8 +366,8 @@ onUnload(() => {
 
 .welcome {
 	padding: 100rpx 48rpx 60rpx;
-	padding-bottom: calc(160rpx + constant(safe-area-inset-bottom));
-	padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
+	padding-bottom: calc(200rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -444,9 +444,9 @@ onUnload(() => {
 
 .message-list {
 	padding: 24rpx 28rpx;
-	/* 胶囊悬浮在列表之上，留白取「胶囊高 + 上下内边距 + 一点余量」，最后一条消息才能滚到胶囊上方 */
-	padding-bottom: calc(160rpx + constant(safe-area-inset-bottom));
-	padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
+	/* 胶囊悬浮在列表之上，留白取「胶囊高 + 输入区上下内边距 + 一点余量」，最后一条消息才能滚到胶囊上方 */
+	padding-bottom: calc(200rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
 }
 
 .chat-bottom-sentinel {
@@ -461,8 +461,9 @@ onUnload(() => {
 	right: 0;
 	bottom: 0;
 	padding: 16rpx 24rpx;
-	padding-bottom: calc(16rpx + constant(safe-area-inset-bottom));
-	padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+	/* 离屏幕底留一段空间：胶囊不贴底，下沿投影也有地方展开 */
+	padding-bottom: calc(48rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
 	background: transparent;
 	z-index: 10;
 	pointer-events: none;
