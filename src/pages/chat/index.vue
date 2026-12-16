@@ -480,7 +480,11 @@ onUnload(() => {
 	background: #FFFFFF;
 	border: 2rpx solid #ECEDEF;
 	border-radius: 40rpx;
-	box-shadow: 0 12rpx 40rpx rgba(31, 45, 61, 0.14);
+	/* 两层阴影叠加：主投影偏下、模糊较大，再贴一层紧贴底部的接触阴影；
+	   两层的 y 偏移都是正值，所以下沿颜色叠加比上沿重（上沿只沾到模糊溢出部分） */
+	box-shadow:
+		0 18rpx 44rpx rgba(31, 45, 61, 0.22),
+		0 6rpx 14rpx rgba(31, 45, 61, 0.16);
 }
 
 .chat-input {
