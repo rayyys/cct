@@ -2,7 +2,7 @@
   对话主页面（单会话）
   - 顶部栏：发起新会话（最左）+ 居中标题 + 连接状态（无图标）
   - 中部消息流：空对话欢迎态（示例提问）/ 消息列表，自动滚动到最新
-  - 底部输入区：白色圆角容器内嵌输入框 + 右侧圆形发送按钮（蓝底白色上箭头）；运行中按钮变「停止」（调用取消接口，不是仅断开 SSE）
+  - 底部输入区：悬浮在消息流之上的白色圆角胶囊（外层 .input-bar 绝对定位、无背景），内嵌输入框 + 右侧圆形发送按钮（蓝底白色上箭头）；运行中按钮变「停止」（调用取消接口，不是仅断开 SSE）；消息列表预留等高的底部留白，最后一条能完全滚到胶囊上方
   - 进入页面：恢复本地会话 → 读取历史重建消息 → 活动运行续订 SSE
 -->
 <template>
@@ -362,6 +362,8 @@ onUnload(() => {
 
 .welcome {
 	padding: 100rpx 48rpx 60rpx;
+	padding-bottom: calc(190rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(190rpx + env(safe-area-inset-bottom));
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -437,24 +439,33 @@ onUnload(() => {
 }
 
 .message-list {
-	padding: 24rpx 28rpx 24rpx;
+	padding: 24rpx 28rpx;
+	/* 胶囊悬浮在列表之上，留出比它更高的底部留白，最后一条消息才能滚到胶囊上方 */
+	padding-bottom: calc(190rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(190rpx + env(safe-area-inset-bottom));
 }
 
 .chat-bottom-sentinel {
 	height: 8rpx;
 }
 
-/* 底部输入区：外层只负责页面留白与安全区，不铺背景（避免遮住上方对话），胶囊容器单独一层 */
+/* 底部输入区：绝对定位悬浮在消息流之上（不再占据 flex 高度把对话顶上去），
+   自身不铺背景；pointer-events 交给 .input-shell，两侧的透明区不拦截列表滑动 */
 .input-bar {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
 	padding: 16rpx 24rpx;
 	padding-bottom: calc(16rpx + constant(safe-area-inset-bottom));
 	padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
 	background: transparent;
-	flex-shrink: 0;
 	z-index: 10;
+	pointer-events: none;
 }
 
 .input-shell {
+	pointer-events: auto;
 	display: flex;
 	align-items: center;
 	gap: 16rpx;
