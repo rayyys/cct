@@ -366,8 +366,8 @@ onUnload(() => {
 
 .welcome {
 	padding: 100rpx 48rpx 60rpx;
-	padding-bottom: calc(200rpx + constant(safe-area-inset-bottom));
-	padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+	padding-bottom: calc(220rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(220rpx + env(safe-area-inset-bottom));
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -445,8 +445,8 @@ onUnload(() => {
 .message-list {
 	padding: 24rpx 28rpx;
 	/* 胶囊悬浮在列表之上，留白取「胶囊高 + 输入区上下内边距 + 一点余量」，最后一条消息才能滚到胶囊上方 */
-	padding-bottom: calc(200rpx + constant(safe-area-inset-bottom));
-	padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+	padding-bottom: calc(220rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(220rpx + env(safe-area-inset-bottom));
 }
 
 .chat-bottom-sentinel {
@@ -477,7 +477,9 @@ onUnload(() => {
 	align-items: center;
 	gap: 14rpx;
 	min-height: 80rpx;
-	padding: 8rpx 10rpx 8rpx 26rpx;
+	/* 上下与右侧留白放宽（左侧保持 26rpx 不靠文字太边）；.input-shell 为 content-box，
+	   实际高度 = min-height + 上下 padding + 边框 */
+	padding: 16rpx 20rpx 16rpx 26rpx;
 	background: #FFFFFF;
 	border: 2rpx solid #ECEDEF;
 	border-radius: 40rpx;
