@@ -355,6 +355,10 @@ onUnload(() => {
 
 /* 消息流：flex 子项占满剩余高度，height:0 保证 scroll-view 正确收缩 */
 .chat-scroll {
+	/* 自成一个层叠上下文：高德地图容器/标记内部的高 z-index 不会跳出消息区
+	   盖到悬浮的输入胶囊上（.chat-scroll 自身 z-index 0，低于 .input-bar 的 10） */
+	position: relative;
+	z-index: 0;
 	flex: 1;
 	height: 0;
 	width: 100%;
@@ -466,6 +470,8 @@ onUnload(() => {
 
 .input-shell {
 	pointer-events: auto;
+	position: relative;
+	z-index: 1;
 	display: flex;
 	align-items: center;
 	gap: 16rpx;
