@@ -5,7 +5,9 @@
       · 过程提示：工具开始/结束、上下文压缩（不是聊天回复，仅作进度展示）
       · blocks 按首次出现顺序渲染：text / location_request / map_navigation，未知类型显示占位
       · 运行中：有内容时只在底部显示进度条，无内容时显示等待动效
-      · 终态异常（失败/超时/中断/取消）：保留已有内容并显示提示，可重试
+      · 终态异常（失败/超时/中断）：保留已有内容并显示浅红底提示块，可重试
+      · 取消（用户主动停止）：同样保留已有内容，但不是异常，不用色块，
+        在回复卡片内退化为小灰点 + 灰字一行，文案「已取消本次回答」
   - 消息正文显式放开 user-select：uni-app H5 的 framework/base.css 在 html,body 上全局禁选，
     而该属性可继承，不覆盖则气泡与卡片文字都无法选中复制；UI 控件仍保持禁选
 -->
@@ -141,7 +143,8 @@ const activityList = computed(() => {
 const endTip = computed(() => {
 	const status = props.message.status
 	if (status === 'succeeded' || !status) return ''
-	const base = runStatusLabel(status)
+	// 取消是用户主动停止，文案单独措辞；不改 chatStore.runStatusLabel（还被运行中的进度行共用）
+	const base = status === 'cancelled' ? '已取消本次回答' : runStatusLabel(status)
 	const detail = props.message.error && props.message.error.message
 	return detail ? `${base}：${detail}` : base
 })
@@ -357,7 +360,7 @@ function onLocationSubmit(text, location) {
 	color: #86909C;
 }
 
-/* 终态异常提示 */
+/* 终态异常提示（失败 / 超时 / 中断）：浅红底块，带错误详情与重试入口 */
 .end-tip {
 	display: flex;
 	align-items: center;
@@ -365,14 +368,31 @@ function onLocationSubmit(text, location) {
 	gap: 14rpx;
 	margin-top: 8rpx;
 	padding: 14rpx 22rpx;
-	background: #FFF7E8;
+	background: #FFECE8;
 	border-radius: 14rpx;
 }
 
-.end-tip.failed,
-.end-tip.timed_out,
-.end-tip.interrupted {
-	background: #FFECE8;
+/* 取消是用户主动行为，不是异常：不用色块，退化成与运行中进度行同构的一行小字 */
+.end-tip.cancelled {
+	background: transparent;
+	/* 卡片内紧跟正文（或空卡片时紧跟卡片顶部），不留基类的上外边距 */
+	margin-top: 0;
+	padding: 6rpx 0 0;
+	gap: 10rpx;
+}
+
+.end-tip.cancelled::before {
+	content: '';
+	width: 12rpx;
+	height: 12rpx;
+	border-radius: 50%;
+	background: #C9CDD4;
+	flex-shrink: 0;
+}
+
+.end-tip.cancelled .end-tip-text {
+	font-size: 22rpx;
+	color: #86909C;
 }
 
 .end-tip-text {
