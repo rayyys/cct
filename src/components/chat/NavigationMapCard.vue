@@ -292,11 +292,11 @@ onBeforeUnmount(() => {
 }
 
 .ep-dot.origin {
-	background: #4C6FFF;
+	background: #02a027;
 }
 
 .ep-dot.dest {
-	background: #F53F3F;
+	background: #d83333;
 }
 
 .ep-name {
