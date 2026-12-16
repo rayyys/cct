@@ -2,7 +2,7 @@
   路线导航卡片（content block: map_navigation）
   - 页面本地状态 planning / success / failed 与 run.status、工具状态、route_summary.status 分别维护
   - 加载高德 JS SDK，用起终点坐标做驾车规划并沿道路绘制路线
-  - 成功后显示前端本次规划的距离与耗时（注明估计性质）；摘要不可用时仍尝试前端规划
+  - 成功后显示前端本次规划的距离与耗时（时间在上、公里数在下，标「预估」）；摘要不可用时仍尝试前端规划
   - 坐标渲染前检查 coordinateSystem，WGS-84 先真实转换为 GCJ-02
   - 点击地图区域跳转高德地图（URI API，手机优先唤起 App）；地图由 SDK 接管点击，故覆盖一层透明点击层
     （点击层上的「在高德地图中导航」提示胶囊当前已注释，只保留点击能力，无可见入口提示）
@@ -37,10 +37,12 @@
 						<text class="ep-name">{{ destName }}</text>
 					</view>
 				</view>
+				<!-- 指标盒：无内边距、整块贴行右下，上行预估时间、下行公里数 -->
 				<view v-if="status === 'success'" class="metrics">
+					<view class="duration-line">
+						<text class="duration">{{ durationText }}</text>
+					</view>
 					<text class="distance">{{ distanceText }}</text>
-					<text class="duration">{{ durationText }}</text>
-					<text class="est">预估</text>
 				</view>
 			</view>
 
@@ -308,22 +310,33 @@ onBeforeUnmount(() => {
 	text-overflow: ellipsis;
 }
 
+/* 指标盒：预估时间在上、公里数在下；无背景色且不留内边距，靠 align-self 贴到行右下 */
 .metrics {
-	display: flex;
-	align-items: baseline;
-	gap: 10rpx;
 	flex-shrink: 0;
+	align-self: flex-end;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4rpx;
 }
 
 .distance {
 	font-size: 32rpx;
 	font-weight: 600;
 	color: #1D2129;
+	line-height: 1.3;
+}
+
+.duration-line {
+	display: flex;
+	align-items: baseline;
+	gap: 8rpx;
 }
 
 .duration {
 	font-size: 24rpx;
 	color: #4E5969;
+	line-height: 1.3;
 }
 
 .est {
