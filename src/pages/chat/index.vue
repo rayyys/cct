@@ -484,8 +484,8 @@ onUnload(() => {
 	/* 两层阴影叠加（轻、贴、范围小）：两层都只往下铺几像素，10px 外已散尽；
 	   y 偏移均为正值且 blur 紧贴 offset，上沿几乎不出阴影，只留底部一条 */
 	box-shadow:
-		0 6rpx 10rpx rgba(31, 45, 61, 0.20),
-		0 2rpx 4rpx rgba(31, 45, 61, 0.16);
+		0 6rpx 10rpx rgba(31, 45, 61, 0.17),
+		0 2rpx 4rpx rgba(31, 45, 61, 0.13);
 }
 
 .chat-input {

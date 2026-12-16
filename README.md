@@ -14,7 +14,7 @@
 - 同一会话上一轮未结束时禁止重复提交；会话 404 时自动清理并新建
 - 配色：聊天区背景 `#FFFFFF`（与 `App.vue` 的 page/body、`pages.json` globalStyle 三处一致）；用户气泡 `#0265FE` + 白字，助手回复卡片 `#F7F7F7` + 黑字（卡片内的表头/代码块用白色、#ECEDEF 拉开亮度）；主蓝还用于发送/停止按钮与定位卡片的提交按钮（均为纯色，不用渐变）
 - 输入区：白色圆角容器包住输入框（紧凑尺寸：胶囊 `min-height 80rpx`、圆形按钮 `60rpx`，但输入字号仍为 `28rpx` 不随容器缩小），右侧为蓝底白箭头的圆形发送按钮（`Top` 上箭头），运行中变白方块的停止按钮（底色与发送一致，仍为 `#0265FE`）
-- 输入区布局：`.input-bar` 绝对定位锚在页面底部（`bottom: 0` + `padding-bottom: 48rpx + 安全区`，胶囊因此不贴屏幕底边）、自身无背景也不占 flex 高度（消息流铺到屏幕底、可从胶囊下方滚过），`pointer-events` 只给 `.input-shell`；`.message-list`/`.welcome` 预留 `200rpx + 安全区` 的 padding-bottom，保证最后一条能滚到胶囊上方不被遮挡；`.chat-scroll` 设 `position:relative; z-index:0` 自成一个层叠上下文，拦住高德地图容器/标记内部的高 z-index 透出到胶囊之上；胶囊用两层 y 偏移均为正值的投影（轻、贴、只留底部一条：主投影 `0 6rpx 10rpx/.20` + 接触阴影 `0 2rpx 4rpx/.16`，总扩散约 9px），叠加后下沿重于上沿
+- 输入区布局：`.input-bar` 绝对定位锚在页面底部（`bottom: 0` + `padding-bottom: 48rpx + 安全区`，胶囊因此不贴屏幕底边）、自身无背景也不占 flex 高度（消息流铺到屏幕底、可从胶囊下方滚过），`pointer-events` 只给 `.input-shell`；`.message-list`/`.welcome` 预留 `200rpx + 安全区` 的 padding-bottom，保证最后一条能滚到胶囊上方不被遮挡；`.chat-scroll` 设 `position:relative; z-index:0` 自成一个层叠上下文，拦住高德地图容器/标记内部的高 z-index 透出到胶囊之上；胶囊用两层 y 偏移均为正值的投影（轻、贴、只留底部一条：主投影 `0 6rpx 10rpx/.17` + 接触阴影 `0 2rpx 4rpx/.13`，总扩散约 9px），叠加后下沿重于上沿
 - 定位类图标用 Element Plus 的 `<el-icon><LocationFilled /></el-icon>`（欢迎卡片、定位卡片内为品牌红 `#F53F3F`；用户气泡内为白色）；`main.js` 只全局注册 `ElIcon` 并引入 `element-plus/es/components/icon/style/css`，不引全量样式
 - 助手品牌标识（欢迎态大图标、消息头像）统一用 `components/common/AgentMark.vue`，设计源文件为 `src/icon/大模型.svg`：内联渲染 + `fill="currentColor"`，颜色和尺寸由使用处样式决定（当前均为蓝底白图标）；顶栏无图标，只有居中标题文字
 
