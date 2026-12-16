@@ -68,7 +68,7 @@
 					class="chat-input"
 					:disabled="!ready"
 					confirm-type="send"
-					placeholder="输入问题，例如：从我的位置导航到北京大学"
+					placeholder="输入问题，例如：查找沧州市附近充电站"
 					placeholder-class="input-placeholder"
 					@confirm="onSend"
 				/>
@@ -479,7 +479,7 @@ onUnload(() => {
 	color: #A8AEB8;
 }
 
-/* 圆形图标按钮：发送蓝底白箭头，停止深底白方块 */
+/* 圆形图标按钮：发送与停止同为 #0265FE 底，靠白色箭头 / 白色方块区分 */
 .send-btn {
 	width: 76rpx;
 	height: 76rpx;
@@ -498,10 +498,6 @@ onUnload(() => {
 
 .send-btn.disabled {
 	opacity: 0.4;
-}
-
-.send-btn.stop {
-	background: #1D2129;
 }
 
 .send-btn.stop.dim {
