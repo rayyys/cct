@@ -444,12 +444,12 @@ onUnload(() => {
 	height: 8rpx;
 }
 
-/* 底部输入区：外层只负责页面留白与安全区，胶囊容器单独一层 */
+/* 底部输入区：外层只负责页面留白与安全区，不铺背景（避免遮住上方对话），胶囊容器单独一层 */
 .input-bar {
 	padding: 16rpx 24rpx;
 	padding-bottom: calc(16rpx + constant(safe-area-inset-bottom));
 	padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
-	background: #FFFFFF;
+	background: transparent;
 	flex-shrink: 0;
 	z-index: 10;
 }
@@ -463,7 +463,7 @@ onUnload(() => {
 	background: #FFFFFF;
 	border: 2rpx solid #ECEDEF;
 	border-radius: 50rpx;
-	box-shadow: 0 6rpx 20rpx rgba(31, 45, 61, 0.08);
+	box-shadow: 0 12rpx 40rpx rgba(31, 45, 61, 0.14);
 }
 
 .chat-input {
