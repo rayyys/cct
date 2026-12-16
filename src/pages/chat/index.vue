@@ -366,8 +366,8 @@ onUnload(() => {
 
 .welcome {
 	padding: 100rpx 48rpx 60rpx;
-	padding-bottom: calc(190rpx + constant(safe-area-inset-bottom));
-	padding-bottom: calc(190rpx + env(safe-area-inset-bottom));
+	padding-bottom: calc(160rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -444,9 +444,9 @@ onUnload(() => {
 
 .message-list {
 	padding: 24rpx 28rpx;
-	/* 胶囊悬浮在列表之上，留出比它更高的底部留白，最后一条消息才能滚到胶囊上方 */
-	padding-bottom: calc(190rpx + constant(safe-area-inset-bottom));
-	padding-bottom: calc(190rpx + env(safe-area-inset-bottom));
+	/* 胶囊悬浮在列表之上，留白取「胶囊高 + 上下内边距 + 一点余量」，最后一条消息才能滚到胶囊上方 */
+	padding-bottom: calc(160rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
 }
 
 .chat-bottom-sentinel {
@@ -474,20 +474,21 @@ onUnload(() => {
 	z-index: 1;
 	display: flex;
 	align-items: center;
-	gap: 16rpx;
-	min-height: 100rpx;
-	padding: 10rpx 12rpx 10rpx 32rpx;
+	gap: 14rpx;
+	min-height: 80rpx;
+	padding: 8rpx 10rpx 8rpx 26rpx;
 	background: #FFFFFF;
 	border: 2rpx solid #ECEDEF;
-	border-radius: 50rpx;
+	border-radius: 40rpx;
 	box-shadow: 0 12rpx 40rpx rgba(31, 45, 61, 0.14);
 }
 
 .chat-input {
 	flex: 1;
 	min-width: 0;
-	height: 76rpx;
+	height: 60rpx;
 	background: transparent;
+	/* 胶囊缩小后字号不变，保证输入内容可读性 */
 	font-size: 28rpx;
 	color: #000000;
 }
@@ -498,8 +499,8 @@ onUnload(() => {
 
 /* 圆形图标按钮：发送与停止同为 #0265FE 底，靠白色箭头 / 白色方块区分 */
 .send-btn {
-	width: 76rpx;
-	height: 76rpx;
+	width: 60rpx;
+	height: 60rpx;
 	border-radius: 50%;
 	background: #0265FE;
 	display: flex;
@@ -523,13 +524,13 @@ onUnload(() => {
 
 .send-icon {
 	/* el-icon 尺寸跟 font-size，颜色靠 fill:currentColor 继承 */
-	font-size: 44rpx;
+	font-size: 36rpx;
 	color: #FFFFFF;
 }
 
 .stop-square {
-	width: 24rpx;
-	height: 24rpx;
+	width: 20rpx;
+	height: 20rpx;
 	background: #FFFFFF;
 	border-radius: 4rpx;
 }
