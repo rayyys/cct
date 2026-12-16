@@ -481,11 +481,11 @@ onUnload(() => {
 	background: #FFFFFF;
 	border: 2rpx solid #ECEDEF;
 	border-radius: 40rpx;
-	/* 两层阴影叠加（轻、贴、范围小）：两层都只往下铺几像素，10px 外已散尽；
-	   y 偏移均为正值且 blur 紧贴 offset，上沿几乎不出阴影，只留底部一条 */
+	/* 两层阴影叠加（轻、贴）：y 偏移取小正值，投影仍偏下但倾斜角度比之前靠上，
+	   上侧也能分到一点；blur 仍紧贴 offset，10px 外散尽 */
 	box-shadow:
-		0 6rpx 10rpx rgba(31, 45, 61, 0.17),
-		0 2rpx 4rpx rgba(31, 45, 61, 0.13);
+		0 4rpx 10rpx rgba(31, 45, 61, 0.17),
+		0 1rpx 4rpx rgba(31, 45, 61, 0.13);
 }
 
 .chat-input {
