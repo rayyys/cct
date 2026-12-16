@@ -9,11 +9,11 @@
 - 按 `(run.id, block.id)` 维护内容块：文字增量追加、完整块替换不重复
 - 展示工具进度与上下文压缩过程；`run.finished` 结束加载；失败 / 取消 / 中断时保留已有内容
 - 运行中「停止」调用取消接口（仅断开 SSE 不会取消后端运行）
-- `location_request` 卡片：用户主动点击后通过高德定位获取 GCJ-02 坐标，随下一条消息提交 `location`
+- `location_request` 卡片：用户主动点击后随下一条普通消息提交 `location`；当前提交写死的沧州市区默认坐标（HTTP 非安全上下文下浏览器定位不可用，详见下文「已知边界」），`utils/amap.js` 里保留了高德定位实现待 HTTPS 后接回
 - `map_navigation` 卡片：加载高德 JS SDK 做驾车规划并沿道路绘制，显示前端本次规划的距离与耗时（标注预估）；坐标系非 GCJ-02 时先真实转换
 - 同一会话上一轮未结束时禁止重复提交；会话 404 时自动清理并新建
 - 定位类图标用 Element Plus 的 `<el-icon><LocationFilled /></el-icon>`（品牌红 `#F53F3F`）；`main.js` 只全局注册 `ElIcon` 并引入 `element-plus/es/components/icon/style/css`，不引全量样式
-- 助手品牌标识（顶栏 logo、欢迎态大图标、消息头像）统一用 `components/common/AgentMark.vue`，设计源文件为 `src/icon/大模型.svg`：内联渲染 + `fill="currentColor"`，颜色和尺寸由使用处样式决定（当前均为蓝底白图标）
+- 助手品牌标识（欢迎态大图标、消息头像）统一用 `components/common/AgentMark.vue`，设计源文件为 `src/icon/大模型.svg`：内联渲染 + `fill="currentColor"`，颜色和尺寸由使用处样式决定（当前均为蓝底白图标）；顶栏无图标，只有居中标题文字
 
 ## 快速开始
 
@@ -111,13 +111,16 @@ src/
     MarkdownBlock.vue             Markdown 渲染（禁用内联 HTML）
     LocationRequestCard.vue       定位请求卡片
     NavigationMapCard.vue         路线导航卡片（高德 SDK）
+  components/common/
+    AgentMark.vue                 品牌标识（内联 svg，颜色由 currentColor 决定）
   composables/useChatSession.js   会话编排：初始化、历史恢复、提交、SSE 订阅、取消
   services/
     api.js                        接口层（Bearer 鉴权、统一错误）
     chatStore.js                  纯状态机：事件应用、历史重建（可单测）
   utils/
     sseParser.js                  SSE 分帧解析（可单测）
-    amap.js                       高德 SDK 懒加载、定位、驾车规划
+    amap.js                       高德 SDK 懒加载、驾车规划（定位实现待 HTTPS 后启用）
+    mapLauncher.js                跳转高德外部路线规划页（URI API）
     coordTransform.js             WGS-84 → GCJ-02
     apiBase.js                    后端地址归一化（兼容文档 {API_BASE} 与本项目含 /api 的两种写法）
     config.js                     环境变量读取口
@@ -127,7 +130,8 @@ scripts/smoke.mjs                 端到端协议冒烟脚本
 
 ## 已知边界
 
-- 地图与定位依赖浏览器能力，仅 H5 端可用；非 HTTPS 环境下浏览器可能拒绝精确定位，高德会降级为 IP 粗定位并在提交时提示
+- 定位依赖浏览器能力，仅 H5 端可用，且要求安全上下文（HTTPS 或 localhost）；当前部署在 HTTP + IP 上，浏览器会硬拒精确定位、高德 IP 降级也拿不到结果，因此定位卡片改为提交写死的沧州市区默认坐标（`LocationRequestCard.vue` 的 `defaultLocation`）。上 HTTPS 后把卡片的 `onLocate` 换回 `utils/amap.js` 的 `locateWithAmap()` 即可恢复真实定位
+- 地图依赖高德 JS API Key，Key 绑定了域名/IP 白名单，新入口要去高德开放平台补登记
 - Element Plus 仅用于图标（`el-icon` + `@element-plus/icons-vue`），属纯 DOM 组件，只适用于 H5 端；若后续需要更多组件，建议改 `unplugin-vue-components` 按需引入而不是根入口导入
 - 高德安全密钥目前通过 `.env.local` 注入前端，仅用于联调；正式环境应改为服务端代理
 - 未实现历史分页按钮（一次读取最近 100 轮）、会话列表与手动压缩入口

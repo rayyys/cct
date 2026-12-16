@@ -1,11 +1,11 @@
 <!--
   定位请求卡片（content block: location_request）
-  - 显示后端给出的定位原因与按钮文字
-  - 仅在用户主动点击后才申请定位权限（不收到内容块就自动定位）
-  - 定位成功后把 GCJ-02 坐标交给页面，待当前运行进入终态后随下一条普通消息提交
-  - 点击按钮后不尝试浏览器定位，直接按联调默认位置提交（HTTP+IP 非安全上下文下
-    浏览器定位被硬策略拒绝且高德 IP 降级不可用，真实定位在演示环境不可达）
-  - 仍可取消或直接输入地点名称发送
+  - 显示后端给出的定位原因（reason）与按钮文字（label），purpose 决定点击后随消息发送的文案
+  - 仅在用户主动点击后才提交定位，不收到内容块就自动定位
+  - 提交的坐标是写死的沧州市区默认位置（见 defaultLocation）：页面跑在 HTTP 非安全上下文，
+    浏览器精确定位被硬策略拒绝、高德 IP 降级也不可用，真实定位在当前部署环境不可达；
+    上 HTTPS 后把 onLocate 换回 utils/amap.js 的 locateWithAmap 即可，本卡片其余逻辑不变
+  - 不想用默认位置时，忽略本卡片直接在输入框敲地点名称发送
 -->
 <template>
 	<view class="loc-card">
@@ -14,14 +14,13 @@
 		</view>
 		<view class="loc-body">
 			<text class="loc-reason">{{ block.reason || '需要你的位置' }}</text>
-			<text v-if="error" class="loc-error">{{ error }}，也可以直接输入地点名称发送。</text>
-			<text v-else-if="submitted" class="loc-done">{{ submittedText }}</text>
+			<text v-if="submitted" class="loc-done">{{ submittedText }}</text>
 			<view
 				class="loc-btn"
-				:class="{ disabled: disabled || locating || submitted }"
+				:class="{ disabled: disabled || submitted }"
 				@click="onLocate"
 			>
-				<text class="loc-btn-text">{{ locating ? '正在定位…' : (block.label || '使用当前位置') }}</text>
+				<text class="loc-btn-text">{{ block.label || '使用当前位置' }}</text>
 			</view>
 		</view>
 	</view>
@@ -41,14 +40,13 @@ const props = defineProps({
 
 const emit = defineEmits(['submit'])
 
-const locating = ref(false)
+/** 已提交过：按钮置灰并展示完成文案（协议不允许并行运行，一张卡片只提交一次） */
 const submitted = ref(false)
-const submittedText = ref('')
-const error = ref('')
+const submittedText = '已使用默认位置（沧州市区）提交'
 
-/** 点击「使用当前位置」时直接提交的默认位置（沧州市区坐标，便于演示周边查询/导航）；
+/** 默认位置（沧州市区坐标，便于演示周边查询/导航）；
  *  协议要求 capturedAt 必填且带时区，用提交时刻生成 */
-function fallbackLocation() {
+function defaultLocation() {
 	return {
 		longitude: 116.858,
 		latitude: 38.303,
@@ -58,13 +56,9 @@ function fallbackLocation() {
 }
 
 function onLocate() {
-	if (props.disabled || locating.value || submitted.value) return
-	locating.value = true
-	error.value = ''
+	if (props.disabled || submitted.value) return
 	submitted.value = true
-	submittedText.value = '已使用默认位置（沧州市区）提交'
-	emit('submit', locationReplyText(props.block.purpose), fallbackLocation())
-	locating.value = false
+	emit('submit', locationReplyText(props.block.purpose), defaultLocation())
 }
 </script>
 
@@ -110,13 +104,6 @@ function onLocate() {
 	color: #363B45;
 	line-height: 1.6;
 	word-break: break-all;
-}
-
-.loc-error {
-	margin-top: 8rpx;
-	font-size: 22rpx;
-	color: #F53F3F;
-	line-height: 1.6;
 }
 
 .loc-done {

@@ -42,9 +42,7 @@
 						@click="onSendText(card.prompt)"
 					>
 						<el-icon class="demo-card-icon"><LocationFilled /></el-icon>
-						<view class="demo-card-texts">
-							<text class="demo-card-label">{{ card.label }}</text>
-						</view>
+						<text class="demo-card-label">{{ card.label }}</text>
 					</view>
 				</view>
 			</view>
@@ -154,8 +152,8 @@ function toast(title) {
 	uni.showToast({ title, icon: 'none', duration: 2500 })
 }
 
-async function onSendText(text) {
-	const ok = await send(text)
+async function onSendText(text, location) {
+	const ok = await send(text, location)
 	if (ok) scrollToBottom(true)
 }
 
@@ -168,13 +166,13 @@ function onSend() {
 
 /** 定位请求卡片回调：随下一条普通消息提交 location（格式与普通带定位消息相同） */
 async function onLocationSubmit(text, location) {
-	if (location.approximate) toast('已使用 IP 粗略定位，精度有限')
 	const ok = await send(text, location)
 	if (ok) scrollToBottom(true)
 }
 
 function onRetry(message) {
-	// 历史里可拿到原始输入时按原文重试，否则发送通用重试文案
+	// 历史里可拿到原始输入时按原文重试（连原定位一起，否则又要重走一次定位卡片），否则用通用重试文案；
+	// capturedAt 沿用原采集时间，不刷新成重试时刻（避免把旧定位谎报成新采集）
 	const index = state.messages.indexOf(message)
 	let text = '请重试上一条消息'
 	let location = null
@@ -185,7 +183,7 @@ function onRetry(message) {
 			location = prev.location || null
 		}
 	}
-	onSendText(text)
+	onSendText(text, location)
 }
 
 function onStop() {
@@ -425,17 +423,11 @@ onUnload(() => {
 	flex-shrink: 0;
 }
 
-.demo-card-texts {
-	display: flex;
-	flex-direction: column;
-	gap: 6rpx;
-	min-width: 0;
-}
-
 .demo-card-label {
 	font-size: 28rpx;
 	font-weight: 500;
 	color: #1D2129;
+	min-width: 0;
 }
 
 .message-list {

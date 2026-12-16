@@ -1,12 +1,6 @@
 /**
- * 全局公共样式变量（精简版，仅保留本项目用到的）
+ * uni-app 约定的全局 SCSS 变量文件（构建期自动注入每个组件的 <style lang="scss">）
+ * 本项目当前没有共享样式变量：颜色一律写在各自组件的 scoped 样式里，
+ * 界面底色共三处需同步（App.vue 的 page/body、pages.json globalStyle、.chat-page）。
+ * 需要引入令牌时再往这里加，不要放没被引用的占位值。
  */
-
-/* 品牌色 */
-$cct-primary: #4c6fff;
-$cct-primary-dark: #3b5be8;
-$cct-bg: #fefefe;
-$cct-text: #1d2129;
-$cct-text-sub: #4e5969;
-$cct-text-muted: #86909c;
-$cct-border: #e3e6ea;

@@ -1,19 +1,10 @@
 <script>
-export default {
-  onLaunch: function () {
-    console.log('App Launch')
-  },
-  onShow: function () {
-    console.log('App Show')
-  },
-  onHide: function () {
-    console.log('App Hide')
-  }
-}
+// 应用级无自定义初始化逻辑；uni-app 要求保留 App.vue 承载全局样式
+export default {}
 </script>
 
 <style>
-/* 每个页面公共 css */
+/* 界面底色（与 pages.json globalStyle、.chat-page 三处必须一致） */
 page,
 body {
   background: #fefefe;
