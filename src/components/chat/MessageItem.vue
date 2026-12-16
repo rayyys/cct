@@ -1,7 +1,7 @@
 <!--
-  单条消息容器
-  - user：右侧气泡（附带位置时显示定位标记）
-  - assistant：左侧头像 + 内容区（头像为 common/AgentMark.vue，源自 src/icon/大模型.svg，白色）
+  单条消息容器（聊天区白底 #FFFFFF）
+  - user：右侧气泡（背景 #0265FE + 白字，附带位置时显示白色定位标记）
+  - assistant：左侧头像 + 内容卡片（背景 #F7F7F7 + 黑字；头像为 common/AgentMark.vue，源自 src/icon/大模型.svg，白色）
       · 过程提示：工具开始/结束、上下文压缩（不是聊天回复，仅作进度展示）
       · blocks 按首次出现顺序渲染：text / location_request / map_navigation，未知类型显示占位
       · 运行中：有内容时只在底部显示进度条，无内容时显示等待动效
@@ -166,7 +166,7 @@ function onLocationSubmit(text, location) {
 
 .user-bubble {
 	max-width: 78%;
-	background: #F2F0F0;
+	background: #0265FE;
 	border-radius: 24rpx 24rpx 8rpx 24rpx;
 	padding: 20rpx 28rpx;
 	display: flex;
@@ -177,7 +177,7 @@ function onLocationSubmit(text, location) {
 }
 
 .user-text {
-	color: #000000;
+	color: #FFFFFF;
 	font-size: 28rpx;
 	line-height: 1.6;
 	word-break: break-all;
@@ -189,15 +189,14 @@ function onLocationSubmit(text, location) {
 	align-items: center;
 	gap: 8rpx;
 	font-size: 22rpx;
-	/* 气泡改浅底后原来的半透明白字会看不见；
-	   22rpx 小字用次级文本灰 #4E5969（对比度 ~6:1），更浅的 #86909C 在浅底上不够可读 */
-	color: #4E5969;
+	/* 蓝底气泡上只能走白字：纯白会抢正文的注意力，用 88% 白（对比度 ~7:1） */
+	color: rgba(255, 255, 255, 0.88);
 }
 
-/* 定位标记：与地图终点、失败态同一红色 */
+/* 定位标记：蓝底上红色对比度不够，跟文字一起用白 */
 .user-loc-icon {
 	font-size: 24rpx;
-	color: #F53F3F;
+	color: #FFFFFF;
 }
 
 /* 助手消息 */
@@ -233,6 +232,10 @@ function onLocationSubmit(text, location) {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
+	/* 回复卡片：白底聊天区上的浅灰底，内部白卡片靠边框区分 */
+	background: #F7F7F7;
+	border-radius: 20rpx;
+	padding: 20rpx 24rpx;
 	-webkit-user-select: text;
 	user-select: text;
 }
@@ -344,7 +347,7 @@ function onLocationSubmit(text, location) {
 
 .unknown-block {
 	padding: 16rpx 20rpx;
-	background: #F2F3F5;
+	background: #ECEDEF;
 	border-radius: 12rpx;
 	margin: 12rpx 0;
 }

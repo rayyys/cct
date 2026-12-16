@@ -7,6 +7,6 @@ export default {}
 /* 界面底色（与 pages.json globalStyle、.chat-page 三处必须一致） */
 page,
 body {
-  background: #fefefe;
+  background: #ffffff;
 }
 </style>

@@ -2,7 +2,7 @@
   对话主页面（单会话）
   - 顶部栏：发起新会话（最左）+ 居中标题 + 连接状态（无图标）
   - 中部消息流：空对话欢迎态（示例提问）/ 消息列表，自动滚动到最新
-  - 底部输入区：输入框 + 发送；运行中变为「停止」（调用取消接口，不是仅断开 SSE）
+  - 底部输入区：白色圆角容器内嵌输入框 + 右侧圆形发送按钮（蓝底白色上箭头）；运行中按钮变「停止」（调用取消接口，不是仅断开 SSE）
   - 进入页面：恢复本地会话 → 读取历史重建消息 → 活动运行续订 SSE
 -->
 <template>
@@ -60,23 +60,29 @@
 			<view id="chat-bottom" class="chat-bottom-sentinel"></view>
 		</scroll-view>
 
-		<!-- 底部输入区 -->
+		<!-- 底部输入区：圆角容器把输入框与发送按钮包成一行 -->
 		<view class="input-bar">
-			<input
-				v-model="inputText"
-				class="chat-input"
-				:disabled="!ready"
-				confirm-type="send"
-				placeholder="输入问题，例如：从我的位置导航到北京大学"
-				placeholder-class="input-placeholder"
-				@confirm="onSend"
-			/>
-			<view v-if="active" class="send-btn stop" @click="onStop">
-				<view class="stop-square"></view>
-				<text class="send-text">{{ state.runStatus === 'cancelling' ? '取消中' : '停止' }}</text>
-			</view>
-			<view v-else class="send-btn" :class="{ disabled: !ready || !inputText.trim() }" @click="onSend">
-				<text class="send-text">{{ ready ? '发送' : (loading ? '连接中' : '重连') }}</text>
+			<view class="input-shell">
+				<input
+					v-model="inputText"
+					class="chat-input"
+					:disabled="!ready"
+					confirm-type="send"
+					placeholder="输入问题，例如：从我的位置导航到北京大学"
+					placeholder-class="input-placeholder"
+					@confirm="onSend"
+				/>
+				<view
+					v-if="active"
+					class="send-btn stop"
+					:class="{ dim: state.runStatus === 'cancelling' }"
+					@click="onStop"
+				>
+					<view class="stop-square"></view>
+				</view>
+				<view v-else class="send-btn" :class="{ disabled: !ready || !inputText.trim() }" @click="onSend">
+					<el-icon class="send-icon"><Top /></el-icon>
+				</view>
 			</view>
 		</view>
 	</view>
@@ -85,7 +91,7 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
-import { LocationFilled } from '@element-plus/icons-vue'
+import { LocationFilled, Top } from '@element-plus/icons-vue'
 import MessageItem from '../../components/chat/MessageItem.vue'
 import AgentMark from '../../components/common/AgentMark.vue'
 import { useChatSession } from '../../composables/useChatSession.js'
@@ -246,13 +252,13 @@ onUnload(() => {
 	height: 100dvh;
 	display: flex;
 	flex-direction: column;
-	background: #FEFEFE;
+	background: #FFFFFF;
 	position: relative;
 }
 
 /* 顶部栏 */
 .top-bar {
-	background: rgba(254, 254, 254, 0.96);
+	background: rgba(255, 255, 255, 0.96);
 	backdrop-filter: blur(10px);
 	z-index: 10;
 	flex-shrink: 0;
@@ -438,71 +444,80 @@ onUnload(() => {
 	height: 8rpx;
 }
 
-/* 底部输入区 */
+/* 底部输入区：外层只负责页面留白与安全区，胶囊容器单独一层 */
 .input-bar {
-	display: flex;
-	align-items: center;
-	gap: 18rpx;
-	padding: 18rpx 28rpx;
-	padding-bottom: calc(18rpx + constant(safe-area-inset-bottom));
-	padding-bottom: calc(18rpx + env(safe-area-inset-bottom));
-	background: rgba(255, 255, 255, 0.96);
-	backdrop-filter: blur(10px);
-	border-top: 1rpx solid #EBEEF2;
+	padding: 16rpx 24rpx;
+	padding-bottom: calc(16rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+	background: #FFFFFF;
 	flex-shrink: 0;
 	z-index: 10;
 }
 
+.input-shell {
+	display: flex;
+	align-items: center;
+	gap: 16rpx;
+	min-height: 100rpx;
+	padding: 10rpx 12rpx 10rpx 32rpx;
+	background: #FFFFFF;
+	border: 2rpx solid #ECEDEF;
+	border-radius: 50rpx;
+	box-shadow: 0 6rpx 20rpx rgba(31, 45, 61, 0.08);
+}
+
 .chat-input {
 	flex: 1;
+	min-width: 0;
 	height: 76rpx;
-	background: #F2F3F5;
-	border-radius: 40rpx;
-	padding: 0 32rpx;
-	font-size: 27rpx;
-	color: #1D2129;
+	background: transparent;
+	font-size: 28rpx;
+	color: #000000;
 }
 
 .input-placeholder {
 	color: #A8AEB8;
 }
 
+/* 圆形图标按钮：发送蓝底白箭头，停止深底白方块 */
 .send-btn {
+	width: 76rpx;
 	height: 76rpx;
-	min-width: 140rpx;
-	padding: 0 36rpx;
-	border-radius: 40rpx;
-	background: linear-gradient(135deg, #4C6FFF, #3B5BE8);
+	border-radius: 50%;
+	background: #0265FE;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 10rpx;
 	flex-shrink: 0;
-	transition: opacity 0.15s ease;
+	transition: opacity 0.15s ease, transform 0.12s ease;
+}
+
+.send-btn:active {
+	transform: scale(0.94);
 }
 
 .send-btn.disabled {
-	opacity: 0.45;
+	opacity: 0.4;
 }
 
 .send-btn.stop {
-	background: #E5E6EB;
+	background: #1D2129;
 }
 
-.send-btn.stop .send-text {
-	color: #4E5969;
+.send-btn.stop.dim {
+	opacity: 0.55;
+}
+
+.send-icon {
+	/* el-icon 尺寸跟 font-size，颜色靠 fill:currentColor 继承 */
+	font-size: 44rpx;
+	color: #FFFFFF;
 }
 
 .stop-square {
-	width: 18rpx;
-	height: 18rpx;
-	background: #86909C;
+	width: 24rpx;
+	height: 24rpx;
+	background: #FFFFFF;
 	border-radius: 4rpx;
-}
-
-.send-text {
-	color: #ffffff;
-	font-size: 27rpx;
-	font-weight: 500;
 }
 </style>
