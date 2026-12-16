@@ -12,7 +12,7 @@
 - `location_request` 卡片：用户主动点击后随下一条普通消息提交 `location`；当前提交写死的沧州市区默认坐标（HTTP 非安全上下文下浏览器定位不可用，详见下文「已知边界」），`utils/amap.js` 里保留了高德定位实现待 HTTPS 后接回
 - `map_navigation` 卡片：加载高德 JS SDK 做驾车规划并沿道路绘制，显示前端本次规划的距离与耗时（标注预估）；坐标系非 GCJ-02 时先真实转换
 - 同一会话上一轮未结束时禁止重复提交；会话 404 时自动清理并新建
-- 配色：聊天区背景 `#FFFFFF`（与 `App.vue` 的 page/body、`pages.json` globalStyle 三处一致）；用户气泡 `#0265FE` + 白字，助手回复卡片 `#F7F7F7` + 黑字（卡片内的表头/代码块用白色、#ECEDEF 拉开亮度）
+- 配色：聊天区背景 `#FFFFFF`（与 `App.vue` 的 page/body、`pages.json` globalStyle 三处一致）；用户气泡 `#0265FE` + 白字，助手回复卡片 `#F7F7F7` + 黑字（卡片内的表头/代码块用白色、#ECEDEF 拉开亮度）；主蓝还用于发送/停止按钮与定位卡片的提交按钮（均为纯色，不用渐变）
 - 输入区：白色圆角容器包住输入框，右侧为蓝底白箭头的圆形发送按钮（`Top` 上箭头），运行中变白方块的停止按钮（底色与发送一致，仍为 `#0265FE`）
 - 定位类图标用 Element Plus 的 `<el-icon><LocationFilled /></el-icon>`（欢迎卡片、定位卡片内为品牌红 `#F53F3F`；用户气泡内为白色）；`main.js` 只全局注册 `ElIcon` 并引入 `element-plus/es/components/icon/style/css`，不引全量样式
 - 助手品牌标识（欢迎态大图标、消息头像）统一用 `components/common/AgentMark.vue`，设计源文件为 `src/icon/大模型.svg`：内联渲染 + `fill="currentColor"`，颜色和尺寸由使用处样式决定（当前均为蓝底白图标）；顶栏无图标，只有居中标题文字

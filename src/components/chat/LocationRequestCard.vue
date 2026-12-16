@@ -117,7 +117,8 @@ function onLocate() {
 	padding: 0 32rpx;
 	height: 64rpx;
 	border-radius: 32rpx;
-	background: linear-gradient(135deg, #4C6FFF, #2E4FD8);
+	/* 与用户气泡、发送按钮同一主蓝，不再用渐变 */
+	background: #0265FE;
 	display: flex;
 	align-items: center;
 	transition: transform 0.12s ease, opacity 0.12s ease;
