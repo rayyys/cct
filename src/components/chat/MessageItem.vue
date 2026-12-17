@@ -29,6 +29,8 @@
 			<view class="avatar">
 				<AgentMark class="avatar-icon" />
 			</view>
+			<!-- 卡片列：回复卡片 + 卡片外下方的快捷胶囊 -->
+			<view class="assistant-main">
 			<view class="assistant-body">
 				<!-- 过程提示 -->
 				<view v-if="activityList.length" class="activities">
@@ -80,6 +82,14 @@
 					</view>
 				</view>
 			</view>
+
+			<!-- 周边充电站搜索完成后的快捷入口：本轮调用过 charging_search_nearby_stations 才显示，位于回复卡片外部下方 -->
+			<view v-if="showNavChip" class="suggest-row">
+				<view class="suggest-chip" @click="onSuggest">
+					<text class="suggest-chip-text">{{ NAV_CHIP_TEXT }}</text>
+				</view>
+			</view>
+			</view>
 		</view>
 	</view>
 </template>
@@ -98,10 +108,26 @@ const props = defineProps({
 	message: { type: Object, required: true }
 })
 
-const emit = defineEmits(['location-submit', 'retry'])
+const emit = defineEmits(['location-submit', 'retry', 'suggest'])
+
+/** 周边充电站搜索工具名与快捷导航胶囊文案 */
+const CHARGING_SEARCH_TOOL = 'charging_search_nearby_stations'
+const NAV_CHIP_TEXT = '导航到最近的那个站点'
+
+/** 本轮是否调用过周边充电站搜索（过程事件来自后端 tool.started/finished） */
+const hasChargingSearch = computed(() =>
+	Object.values(props.message.activities || {}).some(a => a && a.tool_name === CHARGING_SEARCH_TOOL)
+)
+
+function onSuggest() {
+	emit('suggest', NAV_CHIP_TEXT)
+}
 
 /** 该消息所属运行是否仍在执行 */
 const running = computed(() => props.message.role === 'assistant' && !isFinalStatus(props.message.status))
+
+/** 搜索过且该轮已结束（运行中不显示，避免点击撞上一轮未结束） */
+const showNavChip = computed(() => hasChargingSearch.value && !running.value)
 
 const statusText = computed(() => runStatusLabel(props.message.status))
 
@@ -109,7 +135,8 @@ const statusText = computed(() => runStatusLabel(props.message.status))
 const TOOL_LABELS = {
 	maps_search_places: '搜索地点',
 	maps_request_location: '请求定位',
-	maps_create_navigation_card: '生成路线卡片'
+	maps_create_navigation_card: '生成路线卡片',
+	charging_search_nearby_stations: '搜索周边充电站'
 }
 
 /** 过程事件列表：工具 + 上下文压缩，按出现顺序 */
@@ -229,8 +256,19 @@ function onLocationSubmit(text, location) {
 	color: #ffffff;
 }
 
-.assistant-body {
+.assistant-main {
 	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.assistant-body {
+	/* 项目默认 content-box，width:100% 仅指内容宽，叠加左右 24rpx padding 会撑出容器，
+	   这里显式 border-box 让宽度包含内边距（原 flex:1 会自动计入 padding，改 width 后需补回） */
+	box-sizing: border-box;
+	width: 100%;
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
@@ -412,5 +450,33 @@ function onLocationSubmit(text, location) {
 .retry-btn-text {
 	font-size: 22rpx;
 	color: #4C6FFF;
+}
+
+/* 快捷导航胶囊：位于回复卡片外部下方，白底 + 灰色边框 + 黑字，圆角与卡片一致（20rpx） */
+.suggest-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14rpx;
+	margin-top: 16rpx;
+}
+
+.suggest-chip {
+	display: inline-flex;
+	align-items: center;
+	padding: 16rpx 24rpx;
+	border-radius: 20rpx;
+	background: #ffffff;
+	border: 2rpx solid #E3E6EA;
+	transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.suggest-chip:active {
+	transform: scale(0.96);
+	opacity: 0.8;
+}
+
+.suggest-chip-text {
+	font-size: 25rpx;
+	color: #1D2129;
 }
 </style>

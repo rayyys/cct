@@ -55,6 +55,7 @@
 					:message="msg"
 					@location-submit="onLocationSubmit"
 					@retry="onRetry"
+					@suggest="onSendText"
 				/>
 			</view>
 			<view id="chat-bottom" class="chat-bottom-sentinel"></view>
