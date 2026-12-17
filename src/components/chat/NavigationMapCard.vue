@@ -2,7 +2,7 @@
   路线导航卡片（content block: map_navigation）
   - 页面本地状态 planning / success / failed 与 run.status、工具状态、route_summary.status 分别维护
   - 加载高德 JS SDK，用起终点坐标做驾车规划并沿道路绘制路线
-  - 成功后显示前端本次规划的距离与耗时（时间在上、公里数在下，标「预估」）；摘要不可用时仍尝试前端规划
+  - 成功后按行对齐：出发位置行右侧显示预估耗时、终点行右侧显示公里数；摘要不可用时仍尝试前端规划
   - 坐标渲染前检查 coordinateSystem，WGS-84 先真实转换为 GCJ-02
   - 点击地图区域跳转高德地图（URI API，手机优先唤起 App）；地图由 SDK 接管点击，故覆盖一层透明点击层
     （点击层上的「在高德地图中导航」提示胶囊当前已注释，只保留点击能力，无可见入口提示）
@@ -26,23 +26,20 @@
 		</view>
 
 		<view class="info">
-			<view class="route-row">
-				<view class="endpoints">
+			<view class="route-rows">
+				<view class="route-line">
 					<view class="ep">
 						<view class="ep-dot origin"></view>
 						<text class="ep-name">{{ originName }}</text>
 					</view>
+					<text v-if="status === 'success'" class="duration">{{ durationText }}</text>
+				</view>
+				<view class="route-line">
 					<view class="ep">
 						<view class="ep-dot dest"></view>
 						<text class="ep-name">{{ destName }}</text>
 					</view>
-				</view>
-				<!-- 指标盒：无内边距、整块贴行右下，上行预估时间、下行公里数 -->
-				<view v-if="status === 'success'" class="metrics">
-					<view class="duration-line">
-						<text class="duration">{{ durationText }}</text>
-					</view>
-					<text class="distance">{{ distanceText }}</text>
+					<text v-if="status === 'success'" class="distance">{{ distanceText }}</text>
 				</view>
 			</view>
 
@@ -93,7 +90,7 @@ function formatDistance(meters) {
 
 function formatDuration(seconds) {
 	const minutes = Math.max(1, Math.round(seconds / 60))
-	if (minutes < 60) return `约 ${minutes} 分钟`
+	if (minutes < 60) return `预估耗时 约 ${minutes} 分钟`
 	return `约 ${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分钟`
 }
 
@@ -264,24 +261,25 @@ onBeforeUnmount(() => {
 	padding: 22rpx 24rpx;
 }
 
-.route-row {
+.route-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 10rpx;
+}
+
+/* 每行：左侧起终点名 + 右侧对应指标，垂直居中对齐 */
+.route-line {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 20rpx;
 }
 
-.endpoints {
-	flex: 1;
-	min-width: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 10rpx;
-}
-
 .ep {
+	flex: 1;
 	display: flex;
-	align-items: center;
+	/* 地名可能折行，圆点对齐首行比居中更整齐 */
+	align-items: flex-start;
 	gap: 14rpx;
 	min-width: 0;
 }
@@ -291,6 +289,8 @@ onBeforeUnmount(() => {
 	height: 16rpx;
 	border-radius: 50%;
 	flex-shrink: 0;
+	/* 下推与首行文字视觉居中（行高约 36rpx，圆点 16rpx） */
+	margin-top: 10rpx;
 }
 
 .ep-dot.origin {
@@ -305,38 +305,27 @@ onBeforeUnmount(() => {
 	font-size: 26rpx;
 	color: #1D2129;
 	font-weight: 500;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	/* 超长地名折行显示全部（不再 nowrap+ellipsis 截断）；min-width:0 使其在 flex 里可收缩换行 */
+	min-width: 0;
+	line-height: 1.4;
+	word-break: break-word;
+	overflow-wrap: anywhere;
 }
 
-/* 指标盒：预估时间在上、公里数在下；无背景色且不留内边距，靠 align-self 贴到行右下 */
-.metrics {
-	flex-shrink: 0;
-	align-self: flex-end;
-	display: flex;
-	flex-direction: column;
-	align-items: flex-end;
-	gap: 4rpx;
-}
-
+/* 指标行内文本：公里数加粗大字，预估耗时小字，均靠右侧与地名同行居中对齐 */
 .distance {
 	font-size: 32rpx;
 	font-weight: 600;
 	color: #1D2129;
 	line-height: 1.3;
-}
-
-.duration-line {
-	display: flex;
-	align-items: baseline;
-	gap: 8rpx;
+	flex-shrink: 0;
 }
 
 .duration {
 	font-size: 24rpx;
 	color: #4E5969;
 	line-height: 1.3;
+	flex-shrink: 0;
 }
 
 .est {

@@ -50,7 +50,7 @@
 
 				<!-- 内容块 -->
 				<view v-if="message.blocks.length" class="blocks-wrap">
-					<template v-for="(block, index) in message.blocks" :key="block.id || index">
+					<template v-for="(block, index) in orderedBlocks" :key="block.id || index">
 						<MarkdownBlock v-if="block.type === 'text'" :content="block.text || ''" />
 
 						<LocationRequestCard
@@ -112,7 +112,7 @@ const emit = defineEmits(['location-submit', 'retry', 'suggest'])
 
 /** 周边充电站搜索工具名与快捷导航胶囊文案 */
 const CHARGING_SEARCH_TOOL = 'charging_search_nearby_stations'
-const NAV_CHIP_TEXT = '导航到最近的那个站点'
+const NAV_CHIP_TEXT = '好的，帮我导航到最近的充电站'
 
 /** 本轮是否调用过周边充电站搜索（过程事件来自后端 tool.started/finished） */
 const hasChargingSearch = computed(() =>
@@ -130,6 +130,18 @@ const running = computed(() => props.message.role === 'assistant' && !isFinalSta
 const showNavChip = computed(() => hasChargingSearch.value && !running.value)
 
 const statusText = computed(() => runStatusLabel(props.message.status))
+
+/** 定位请求块固定排到最后，且采用严格时序：本轮未结束（running）前完全不呈现，
+    等 run.finished 后再显示；其余块按后端首次出现顺序正常渲染 */
+const orderedBlocks = computed(() => {
+	const blocks = props.message.blocks || []
+	const locs = []
+	const rest = []
+	blocks.forEach(b => (b.type === 'location_request' ? locs : rest).push(b))
+	// 流式期间先只上文字，定位卡等正文渲染完（本轮结束）再出现
+	if (running.value) return rest
+	return rest.concat(locs)
+})
 
 /** 已知工具名 → 中文提示；未知工具显示原名 */
 const TOOL_LABELS = {
