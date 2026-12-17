@@ -3,7 +3,8 @@
   - user：右侧气泡（背景 #0265FE + 白字，附带位置时显示白色定位标记）
   - assistant：左侧头像 + 内容卡片（背景 #F7F7F7 + 黑字；头像为 common/AgentMark.vue，源自 src/icon/大模型.svg，白色）
       · 过程提示：工具开始/结束、上下文压缩（不是聊天回复，仅作进度展示）
-      · blocks 按首次出现顺序渲染：text / location_request / map_navigation，未知类型显示占位
+      · blocks 按首次出现顺序渲染，未知类型显示占位；定位卡与导航卡统一受时序门控：
+        本轮结束后才呈现，且固定排在文字块之后（见 orderedBlocks）
       · 运行中：有内容时只在底部显示进度条，无内容时显示等待动效
       · 终态异常（失败/超时/中断）：保留已有内容并显示浅红底提示块，可重试
       · 取消（用户主动停止）：同样保留已有内容，但不是异常，不用色块，
@@ -143,16 +144,18 @@ const showNavChip = computed(() => hasChargingSearch.value && hasTable.value && 
 
 const statusText = computed(() => runStatusLabel(props.message.status))
 
-/** 定位请求块固定排到最后，且采用严格时序：本轮未结束（running）前完全不呈现，
-    等 run.finished 后再显示；其余块按后端首次出现顺序正常渲染 */
+/** 卡片类块（定位请求 / 地图导航）统一采用手动规定的呈现约定：
+    固定排在正文块之后，且本轮未结束（running）前完全不呈现，等终态后再显示；
+    其余块按后端首次出现顺序正常渲染 */
+const CARD_BLOCK_TYPES = ['location_request', 'map_navigation']
 const orderedBlocks = computed(() => {
 	const blocks = props.message.blocks || []
-	const locs = []
+	const cards = []
 	const rest = []
-	blocks.forEach(b => (b.type === 'location_request' ? locs : rest).push(b))
-	// 流式期间先只上文字，定位卡等正文渲染完（本轮结束）再出现
+	blocks.forEach(b => (CARD_BLOCK_TYPES.includes(b.type) ? cards : rest).push(b))
+	// 流式期间先只上文字，卡片等正文渲染完（本轮结束）再出现；多张卡时保留彼此原始先后顺序
 	if (running.value) return rest
-	return rest.concat(locs)
+	return rest.concat(cards)
 })
 
 /** 已知工具名 → 中文提示；未知工具显示原名 */
