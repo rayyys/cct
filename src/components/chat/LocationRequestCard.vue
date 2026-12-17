@@ -1,11 +1,14 @@
 <!--
   定位请求卡片（content block: location_request）
   - 显示后端给出的定位原因（reason）与按钮文字（label），purpose 决定点击后随消息发送的文案
-  - 仅在用户主动点击后才提交定位，不收到内容块就自动定位
-  - 提交的坐标是写死的沧州市区默认位置（见 defaultLocation）：页面跑在 HTTP 非安全上下文，
-    浏览器精确定位被硬策略拒绝、高德 IP 降级也不可用，真实定位在当前部署环境不可达；
-    上 HTTPS 后把 onLocate 换回 utils/amap.js 的 locateWithAmap 即可，本卡片其余逻辑不变
-  - 不想用默认位置时，忽略本卡片直接在输入框敲地点名称发送
+  - 点主按钮 → 真实定位（locateWithAmap，仅用户主动点击后申请）；状态机：
+      idle → locating（防连点）→ submitted（成功，锁卡）
+                          └──→ failed（主按钮永久置灰，不允许重复点击，emit failed 通知外层）
+                               → 降级快捷胶囊由 MessageItem 渲染在回答卡片外侧下方，
+                                 点击时回调本组件 submitFallback()，显式点击后才降级提交
+  - HTTP 非安全上下文下精确定位与 IP 降级都拿不到结果，必然走 failed 降级分支；
+    上 HTTPS 后无需改动，成功路径自动生效
+  - 降级提交携带沧州默认坐标（见 defaultLocation），消息原文写明「沧州市」，对用户与 Agent 都透明
 -->
 <template>
 	<view class="loc-card">
@@ -14,22 +17,24 @@
 		</view>
 		<view class="loc-body">
 			<text class="loc-reason">{{ block.reason || '需要你的位置' }}</text>
-			<text v-if="submitted" class="loc-done">{{ submittedText }}</text>
+			<text v-if="phase === 'submitted'" class="loc-done">{{ submittedText }}</text>
+			<text v-else-if="phase === 'failed'" class="loc-fail">当前环境无法获取真实定位</text>
 			<view
 				class="loc-btn"
-				:class="{ disabled: disabled || submitted }"
+				:class="{ disabled: primaryDisabled }"
 				@click="onLocate"
 			>
-				<text class="loc-btn-text">{{ block.label || '使用当前位置' }}</text>
+				<text class="loc-btn-text">{{ primaryText }}</text>
 			</view>
 		</view>
 	</view>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { LocationFilled } from '@element-plus/icons-vue'
-import { locationReplyText } from '../../services/chatStore.js'
+import { locationReplyText, locationFallbackText } from '../../services/chatStore.js'
+import { locateWithAmap } from '../../utils/amap.js'
 
 const props = defineProps({
 	/** location_request 内容块 */
@@ -38,14 +43,30 @@ const props = defineProps({
 	disabled: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['submit'])
+const emit = defineEmits(['submit', 'failed'])
 
-/** 已提交过：按钮置灰并展示完成文案（协议不允许并行运行，一张卡片只提交一次） */
-const submitted = ref(false)
-const submittedText = '已使用默认位置（沧州市区）提交'
+/**
+ * 卡片状态机：idle 可点 → locating 定位中（不可重复点）
+ * → failed 失败（主按钮永久置灰，展示降级次按钮）→ submitted 已提交锁卡
+ */
+const phase = ref('idle')
+/** 区分提交后完成文案：真实定位 / 沧州降级 */
+const usedFallback = ref(false)
 
-/** 默认位置（沧州市区坐标，便于演示周边查询/导航）；
- *  协议要求 capturedAt 必填且带时区，用提交时刻生成 */
+const primaryDisabled = computed(() => props.disabled || phase.value !== 'idle')
+const primaryText = computed(() =>
+	phase.value === 'locating' ? '定位中…' : (props.block.label || '使用当前位置')
+)
+const fallbackText = computed(() => locationFallbackText(props.block.purpose))
+const submittedText = computed(() =>
+	usedFallback.value ? '已使用沧州市位置坐标提交' : '已使用当前位置提交'
+)
+
+// 降级胶囊渲染在卡片外部（MessageItem），文案与提交动作从这里取/回调
+defineExpose({ fallbackText, submitFallback })
+
+/** 降级用沧州默认坐标（便于演示周边查询/导航）；
+ *  协议要求 capturedAt 必填且带时区，用点击降级按钮的实际时刻生成 */
 function defaultLocation() {
 	return {
 		longitude: 116.858,
@@ -55,10 +76,28 @@ function defaultLocation() {
 	}
 }
 
-function onLocate() {
-	if (props.disabled || submitted.value) return
-	submitted.value = true
-	emit('submit', locationReplyText(props.block.purpose), defaultLocation())
+async function onLocate() {
+	if (primaryDisabled.value) return
+	phase.value = 'locating'
+	try {
+		// approximate 等多余字段由 useChatSession.send 按协议裁成 4 个必填字段
+		const loc = await locateWithAmap()
+		usedFallback.value = false
+		phase.value = 'submitted'
+		emit('submit', locationReplyText(props.block.purpose), loc)
+	} catch (e) {
+		// 失败即锁死主按钮（不允许重复点击），并通知外层在卡片外展示降级胶囊
+		phase.value = 'failed'
+		emit('failed', props.block)
+	}
+}
+
+/** 由 MessageItem 的降级胶囊点击回调：提交沧州坐标并锁卡 */
+function submitFallback() {
+	if (phase.value !== 'failed') return
+	usedFallback.value = true
+	phase.value = 'submitted'
+	emit('submit', locationFallbackText(props.block.purpose), defaultLocation())
 }
 </script>
 
@@ -107,6 +146,13 @@ function onLocate() {
 }
 
 .loc-done {
+	margin-top: 8rpx;
+	font-size: 22rpx;
+	color: #86909C;
+}
+
+/* 定位失败说明：与完成文案同构的灰字行，不用报错红（降级是预期路径而非异常） */
+.loc-fail {
 	margin-top: 8rpx;
 	font-size: 22rpx;
 	color: #86909C;

@@ -232,6 +232,34 @@ export function locationReplyText(purpose) {
 }
 
 /**
+ * 真实定位失败 → 点击降级按钮提交的消息文案（携带沧州默认坐标）。
+ * 文案即 Agent 收到的 message 原文，按 purpose 区分句式，避免「出发点」语义串到周边查询。
+ */
+export function locationFallbackText(purpose) {
+  return purpose === 'nearby_center' ? '使用沧州市的位置坐标继续刚才的周边查询' : '使用沧州市的位置坐标作为出发点'
+}
+
+/**
+ * 回答内容块里是否出现了「充电站表格」：
+ * 逐块扫描 text 块的 Markdown，要求存在 GFM 表格分隔行（如 |---|---|），
+ * 且其上一行的表头含「充电站/站点」字样——其他表格（如价格对比）不误触发。
+ * 用于导航建议胶囊的展示门槛：工具调用过不代表真给出了可用站点列表（定位/查询失败时仍有工具事件）。
+ */
+export function hasStationTable(blocks) {
+  return (blocks || []).some(b => b && b.type === 'text' && hasStationTableText(b.text || ''))
+}
+
+function hasStationTableText(text) {
+  const lines = text.split('\n')
+  // 分隔行：由 | - : 空格组成且含连续三个以上短横线（允许不带首尾竖线的简写表格）
+  const divider = /^\s*\|?[\s:|-]*-{3,}[\s:|-]*\|?\s*$/
+  for (let i = 1; i < lines.length; i++) {
+    if (divider.test(lines[i]) && /充电站|站点/.test(lines[i - 1])) return true
+  }
+  return false
+}
+
+/**
  * 运行状态 → 界面提示文案
  */
 export function runStatusLabel(status) {

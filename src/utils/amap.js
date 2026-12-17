@@ -2,8 +2,8 @@
  * 高德地图 JS API 2.0 封装（仅 H5）
  * ---------------------------------------------------------------------------
  * - 懒加载：首次需要地图时才注入 SDK 脚本，并设置安全密钥
- * - 定位：AMap.Geolocation 插件，返回 GCJ-02 坐标（高德定位结果本身就是 GCJ-02，无需转换）；
- *   locateWithAmap 当前无调用方，见其注释
+ * - 定位：AMap.Geolocation 插件，返回 GCJ-02 坐标（高德定位结果本身就是 GCJ-02，无需转换），
+ *   由定位卡片调用，失败时卡片走沧州兜底提交
  * - 驾车规划：AMap.Driving，`recommended` 策略映射为 JS SDK 的 REAL_TRAFFIC（考虑实时路况），
  *   不套用后端 Web API 的数字策略值
  */
@@ -58,9 +58,10 @@ export function loadAmap() {
 /**
  * 通过高德定位获取当前位置（GCJ-02）
  *
- * 暂无调用方：页面部署在 HTTP 非安全上下文，浏览器拒绝精确定位、高德 IP 降级也拿不到结果，
- * 定位卡片现阶段直接提交写死的默认坐标（见 components/chat/LocationRequestCard.vue）。
- * 上 HTTPS 后把卡片的点击处理换回这里即可，返回对象多出的 approximate 只用于本地提示，
+ * 调用方：LocationRequestCard 点击「使用当前位置」后 await 本函数；
+ * 在 HTTP 非安全上下文里浏览器精确定位被硬性拒绝、IP 降级也拿不到结果，
+ * 本函数会快速 reject，由卡片捕获后展示沧州兜底按钮（见该组件的 phase 状态机）。
+ * 返回对象多出的 approximate 只用于本地提示，
  * 提交时由 useChatSession.send 按协议重组为 4 个必填字段。
  *
  * @param {number} timeout 超时毫秒

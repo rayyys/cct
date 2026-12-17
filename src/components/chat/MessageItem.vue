@@ -57,7 +57,9 @@
 							v-else-if="block.type === 'location_request'"
 							:block="block"
 							:disabled="running"
+							:ref="el => setLocCardRef(block.id, el)"
 							@submit="onLocationSubmit"
+							@failed="onLocFailed"
 						/>
 
 						<NavigationMapCard v-else-if="block.type === 'map_navigation'" :block="block" />
@@ -83,11 +85,17 @@
 				</view>
 			</view>
 
-			<!-- 周边充电站搜索完成后的快捷入口：本轮调用过 charging_search_nearby_stations 才显示，位于回复卡片外部下方 -->
+			<!-- 真实定位失败后的降级入口：与导航建议胶囊同在回答卡片外侧下方，
+			     点击回调定位卡暴露的 submitFallback 完成提交与锁卡 -->
+			<view v-if="locFailedBlock" class="suggest-row">
+				<QuickActionChip :text="locationFallbackText(locFailedBlock.purpose)" @click="onFallbackChip" />
+			</view>
+
+			<!-- 周边充电站搜索完成后的快捷入口：本轮调用过 charging_search_nearby_stations
+			     且回答里真的给出了充电站表格才显示，位于回复卡片外部下方；
+			     胶囊外观与交互封装在 QuickActionChip，特殊处理后续统一加在那里 -->
 			<view v-if="showNavChip" class="suggest-row">
-				<view class="suggest-chip" @click="onSuggest">
-					<text class="suggest-chip-text">{{ NAV_CHIP_TEXT }}</text>
-				</view>
+				<QuickActionChip :text="NAV_CHIP_TEXT" @click="onSuggest" />
 			</view>
 			</view>
 		</view>
@@ -95,13 +103,14 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { LocationFilled } from '@element-plus/icons-vue'
 import AgentMark from '../common/AgentMark.vue'
+import QuickActionChip from '../common/QuickActionChip.vue'
 import MarkdownBlock from './MarkdownBlock.vue'
 import LocationRequestCard from './LocationRequestCard.vue'
 import NavigationMapCard from './NavigationMapCard.vue'
-import { runStatusLabel, isFinalStatus } from '../../services/chatStore.js'
+import { runStatusLabel, isFinalStatus, hasStationTable, locationFallbackText } from '../../services/chatStore.js'
 
 const props = defineProps({
 	/** 消息对象：user 为 {id, role, text, location}；assistant 为 createAssistantMessage 结构 */
@@ -126,8 +135,11 @@ function onSuggest() {
 /** 该消息所属运行是否仍在执行 */
 const running = computed(() => props.message.role === 'assistant' && !isFinalStatus(props.message.status))
 
-/** 搜索过且该轮已结束（运行中不显示，避免点击撞上一轮未结束） */
-const showNavChip = computed(() => hasChargingSearch.value && !running.value)
+/** 本轮回答里是否给出了充电站表格（定位/查询失败时只有工具事件、没有可用列表，不配出导航胶囊） */
+const hasTable = computed(() => hasStationTable(props.message.blocks))
+
+/** 搜索过、回答含充电站表格且该轮已结束（运行中不显示，避免点击撞上一轮未结束） */
+const showNavChip = computed(() => hasChargingSearch.value && hasTable.value && !running.value)
 
 const statusText = computed(() => runStatusLabel(props.message.status))
 
@@ -192,6 +204,28 @@ const canRetry = computed(() => props.message.status === 'interrupted' || props.
 
 function onLocationSubmit(text, location) {
 	emit('location-submit', text, location)
+}
+
+/** 定位卡实例登记（block.id → 组件），供卡片外部的降级胶囊回调 submitFallback */
+const locCards = new Map()
+function setLocCardRef(blockId, el) {
+	if (el) locCards.set(blockId, el)
+	else locCards.delete(blockId)
+}
+
+/** 定位失败的块（至多一张卡处于待降级状态），非空时卡片外下方渲染降级胶囊 */
+const locFailedBlock = ref(null)
+function onLocFailed(block) {
+	locFailedBlock.value = block
+}
+
+function onFallbackChip() {
+	const block = locFailedBlock.value
+	if (!block) return
+	// 先收起胶囊再触发提交，避免提交失败前可连点；失败态下卡片主按钮已锁死，无重复入口
+	locFailedBlock.value = null
+	const card = locCards.get(block.id)
+	if (card && typeof card.submitFallback === 'function') card.submitFallback()
 }
 </script>
 
@@ -464,31 +498,11 @@ function onLocationSubmit(text, location) {
 	color: #4C6FFF;
 }
 
-/* 快捷导航胶囊：位于回复卡片外部下方，白底 + 灰色边框 + 黑字，圆角与卡片一致（20rpx） */
+/* 快捷导航胶囊行：胶囊本体样式已封装进 QuickActionChip，这里只管排布 */
 .suggest-row {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 14rpx;
 	margin-top: 16rpx;
-}
-
-.suggest-chip {
-	display: inline-flex;
-	align-items: center;
-	padding: 16rpx 24rpx;
-	border-radius: 20rpx;
-	background: #ffffff;
-	border: 2rpx solid #E3E6EA;
-	transition: transform 0.12s ease, opacity 0.12s ease;
-}
-
-.suggest-chip:active {
-	transform: scale(0.96);
-	opacity: 0.8;
-}
-
-.suggest-chip-text {
-	font-size: 25rpx;
-	color: #1D2129;
 }
 </style>

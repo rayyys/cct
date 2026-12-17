@@ -5,7 +5,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  createState, isFinalStatus, startRun, applyEvent, buildFromHistory, applyRunFinal, findAssistantMessage
+  createState, isFinalStatus, startRun, applyEvent, buildFromHistory, applyRunFinal, findAssistantMessage,
+  locationReplyText, locationFallbackText, hasStationTable
 } from '../src/services/chatStore.js'
 import { normalizeToGcj02 } from '../src/utils/coordTransform.js'
 
@@ -118,6 +119,31 @@ test('applyRunFinal 同步运行与消息的终态', () => {
   applyRunFinal(state, 'cancelled', null)
   assert.equal(state.runStatus, 'cancelled')
   assert.equal(findAssistantMessage(state, 'run-1').status, 'cancelled')
+})
+
+test('定位提交文案：真实定位与沧州降级均按 purpose 区分句式', () => {
+  assert.equal(locationReplyText('route_origin'), '使用这个位置作为出发点')
+  assert.equal(locationReplyText('nearby_center'), '使用这个位置继续刚才的周边查询')
+  assert.equal(locationFallbackText('route_origin'), '使用沧州市的位置坐标作为出发点')
+  assert.equal(locationFallbackText('nearby_center'), '使用沧州市的位置坐标继续刚才的周边查询')
+  // purpose 缺失/未知时回落到路线起点句式
+  assert.equal(locationFallbackText(undefined), '使用沧州市的位置坐标作为出发点')
+})
+
+test('hasStationTable：仅当 text 块里存在表头含充电站/站点的 GFM 表格才为真', () => {
+  const okTable = [{ type: 'text', text: '找到 5 个充电站：\n\n| 序号 | 充电站 | 地址 |\n| --- | --- | --- |\n| 1 | 市财政局停车场充电站 | 解放西路 |' }]
+  assert.equal(hasStationTable(okTable), true)
+
+  // 定位/查询失败轮：只有工具事件与致歉文案，没有表格 → 不触发胶囊
+  assert.equal(hasStationTable([{ type: 'text', text: '未能获取到您的有效位置，无法搜索周边充电站。' }]), false)
+
+  // 有表格但表头与站点无关（如纯价格对比表）→ 不误触发
+  assert.equal(hasStationTable([{ type: 'text', text: '| 电价 | 服务费 |\n|---|---|\n| 0.8 | 0.4 |' }]), false)
+
+  // 非 text 块不参与扫描；空入参安全
+  assert.equal(hasStationTable([{ type: 'map_navigation', text: '| 充电站 |\n|---|' }]), false)
+  assert.equal(hasStationTable([]), false)
+  assert.equal(hasStationTable(undefined), false)
 })
 
 test('normalizeToGcj02：GCJ-02 直用，WGS-84 真实转换，非法输入报错', () => {
