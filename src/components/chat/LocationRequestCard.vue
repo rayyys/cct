@@ -64,7 +64,7 @@ const primaryText = computed(() =>
 const fallbackText = computed(() => locationFallbackText(props.block.purpose))
 const submittedText = computed(() => {
 	if (usedFallback.value) return '已使用沧州市位置坐标提交'
-	return detectedCity.value ? `已定位到：${detectedCity.value}（IP 大致位置）` : '已使用当前位置提交'
+	return detectedCity.value ? `已定位到：${detectedCity.value}` : '已使用当前位置提交'
 })
 
 // 降级胶囊渲染在卡片外部（MessageItem），文案与提交动作从这里取/回调

@@ -15,6 +15,11 @@ const AMAP_LOADER_URL = 'https://webapi.amap.com/loader.js'
 
 let amapPromise = null
 
+/** IP 定位结果缓存（5 分钟），避免代理节点切换导致同一次会话内结果不一致 */
+let ipLocateCache = null
+let ipLocateCacheTime = 0
+const IP_LOCATE_CACHE_TTL = 5 * 60 * 1000
+
 /**
  * 加载高德 JS API，返回 AMap 命名空间（重复调用共享同一个 Promise）
  */
@@ -76,6 +81,10 @@ export function loadAmap() {
  * }>}
  */
 export async function locateByAmapIp(options = {}) {
+  // 缓存命中：5 分钟内复用上次结果，避免代理切换导致“第一次有、第二次空”
+  if (ipLocateCache && Date.now() - ipLocateCacheTime < IP_LOCATE_CACHE_TTL) {
+    return { ...ipLocateCache, capturedAt: new Date().toISOString() }
+  }
   if (!AMAP_WEB_SERVICE_KEY) {
     throw new Error('未配置高德 Web 服务 key，请在 .env.local 中设置 VITE_AMAP_WEB_SERVICE_KEY')
   }
@@ -94,17 +103,26 @@ export async function locateByAmapIp(options = {}) {
   } catch (e) {
     throw new Error('IP 定位响应解析失败')
   }
-  // 高德 Web 服务成功约定：status==='1'；rectangle 形如 "116.7,38.2|117.0,38.5"（左下|右上）
-  if (!data || String(data.status) !== '1' || !data.rectangle) {
+  // 高德 Web 服务成功约定：status==='1'；rectangle 形如
+  //   "116.4323759,35.29665094;116.7612576,35.49555636"（左下;右上，官方文档用分号）
+  // 为兼容早期资料里的竖线写法，一并接受 ; 与 | 两种分隔符
+  // 注意：当 IP 无法解析时，高德仍返回 status="1" 但 rectangle/city/province 为空数组 []
+  if (!data || String(data.status) !== '1') {
     throw new Error(data && data.info ? `IP 定位失败：${data.info}` : 'IP 定位失败')
   }
-  const [leftDown, rightUp] = String(data.rectangle).split('|')
-  const [x1, y1] = String(leftDown).split(',').map(Number)
-  const [x2, y2] = String(rightUp).split(',').map(Number)
+  if (!data.rectangle || (Array.isArray(data.rectangle) && data.rectangle.length === 0) || data.rectangle === '[]') {
+    throw new Error('IP 定位无法识别当前网络所在区域')
+  }
+  const parts = String(data.rectangle).split(/[;|]/).filter(Boolean)
+  if (parts.length < 2) {
+    throw new Error('IP 定位返回的矩形范围不合法')
+  }
+  const [x1, y1] = parts[0].split(',').map(Number)
+  const [x2, y2] = parts[1].split(',').map(Number)
   if (![x1, y1, x2, y2].every(Number.isFinite)) {
     throw new Error('IP 定位返回的矩形范围不合法')
   }
-  return {
+  const result = {
     longitude: (x1 + x2) / 2,
     latitude: (y1 + y2) / 2,
     coordinateSystem: 'GCJ-02',
@@ -114,6 +132,10 @@ export async function locateByAmapIp(options = {}) {
     // 部分运营商城市字段为空字符串或 []，兜底用省级名，再兜底为「中国大陆」
     city: (typeof data.city === 'string' && data.city) || data.province || '中国大陆'
   }
+  // 写入缓存
+  ipLocateCache = result
+  ipLocateCacheTime = Date.now()
+  return result
 }
 
 /**
