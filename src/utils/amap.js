@@ -88,7 +88,8 @@ export async function locateByAmapIp(options = {}) {
   if (!AMAP_WEB_SERVICE_KEY) {
     throw new Error('未配置高德 Web 服务 key，请在 .env.local 中设置 VITE_AMAP_WEB_SERVICE_KEY')
   }
-  const url = `https://restapi.amap.com/v3/ip?key=${encodeURIComponent(AMAP_WEB_SERVICE_KEY)}`
+  // 走 nginx/Vite 代理（强制 IPv4 出口），避免用户侧 IPv6 导致高德 IP 库查不到
+  const url = `/cctpa/amap/v3/ip?key=${encodeURIComponent(AMAP_WEB_SERVICE_KEY)}`
   let res
   try {
     res = await fetch(url, { method: 'GET', signal: options.signal })

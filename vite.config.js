@@ -56,8 +56,8 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       // 开发期把 API_BASE 前缀代理到后端，绕开跨域白名单；代理 key 跟随 API_BASE，
       // 子路径部署（如 /cct/api）时由 rewrite 还原成后端的 /api，保证 dev 与 nginx 行为一致
-      proxy:
-        env.VITE_PROXY_TARGET && proxyRule
+      proxy: {
+        ...(env.VITE_PROXY_TARGET && proxyRule
           ? {
               [proxyRule.key]: {
                 target: env.VITE_PROXY_TARGET,
@@ -74,7 +74,15 @@ export default defineConfig(({ mode }) => {
                 }
               }
             }
-          : undefined
+          : {}),
+        // 高德 Web 服务代理（与 nginx 的 /cctpa/amap/ 对应，开发期同样走代理避免 IPv6）
+        '/cctpa/amap/': {
+          target: 'https://restapi.amap.com',
+          changeOrigin: true,
+          secure: false,
+          rewrite: path => path.replace(/^\/cctpa\/amap/, '')
+        }
+      }
     },
     css: {
       preprocessorOptions: {
