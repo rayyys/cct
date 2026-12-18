@@ -82,20 +82,20 @@ function rpx(n) {
  * 正文统一黑色，代码/表头底色靠与回复卡片背景 #F7F7F7 拉开亮度区分
  */
 const tagStyle = {
-	h3: `font-size: ${rpx(30)}; font-weight: 600; color: #000000; margin: ${rpx(8)} 0;`,
-	p: `font-size: ${rpx(26)}; line-height: 1.7; color: #000000; margin: ${rpx(10)} 0;`,
+	h3: `font-size: ${rpx(36)}; font-weight: 600; color: #000000; margin: ${rpx(8)} 0;`,
+	p: `font-size: ${rpx(32)}; line-height: 1.7; color: #000000; margin: ${rpx(10)} 0;`,
 	strong: 'color: #000000; font-weight: 600;',
 	em: 'color: #000000;',
-	table: `border-collapse: collapse; width: max-content; min-width: 100%; font-size: ${rpx(24)}; margin: ${rpx(14)} 0;`,
+	table: `border-collapse: collapse; width: max-content; min-width: 100%; font-size: ${rpx(28)}; margin: ${rpx(14)} 0;`,
 	thead: 'background: #FFFFFF;',
 	th: `border: 1px solid #E3E6EA; padding: ${rpx(12)} ${rpx(22)}; background: #FFFFFF; white-space: nowrap; font-weight: 600; color: #000000; text-align: left;`,
 	td: `border: 1px solid #E3E6EA; padding: ${rpx(12)} ${rpx(22)}; white-space: nowrap; color: #000000;`,
 	ul: `padding-left: ${rpx(36)}; margin: ${rpx(10)} 0;`,
 	ol: `padding-left: ${rpx(40)}; margin: ${rpx(10)} 0;`,
-	li: `font-size: ${rpx(26)}; line-height: 1.7; color: #000000;`,
+	li: `font-size: ${rpx(32)}; line-height: 1.7; color: #000000;`,
 	a: 'color: #4C6FFF;',
 	blockquote: `border-left: ${rpx(6)} solid #4C6FFF; background: #F0F5FF; padding: ${rpx(12)} ${rpx(20)}; margin: ${rpx(12)} 0; color: #000000;`,
-	code: `background: #ECEDEF; border-radius: ${rpx(6)}; padding: ${rpx(2)} ${rpx(10)}; font-size: ${rpx(24)};`,
+	code: `background: #ECEDEF; border-radius: ${rpx(6)}; padding: ${rpx(2)} ${rpx(10)}; font-size: ${rpx(28)};`,
 	pre: `background: #FFFFFF; border-radius: ${rpx(10)}; padding: ${rpx(16)}; overflow-x: auto;`
 }
 </script>

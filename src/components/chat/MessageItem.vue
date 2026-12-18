@@ -162,7 +162,8 @@ const TOOL_LABELS = {
 	maps_search_places: '搜索地点',
 	maps_request_location: '请求定位',
 	maps_create_navigation_card: '生成路线卡片',
-	charging_search_nearby_stations: '搜索周边充电站'
+	charging_search_nearby_stations: '搜索周边充电站',
+	charging_query_station_info: '查询站点信息'
 }
 
 /** 过程事件列表：工具 + 上下文压缩，按出现顺序 */
@@ -256,7 +257,7 @@ function onFallbackChip() {
 
 .user-text {
 	color: #FFFFFF;
-	font-size: 28rpx;
+	font-size: 32rpx;
 	line-height: 1.6;
 	word-break: break-all;
 }
@@ -266,7 +267,7 @@ function onFallbackChip() {
 	display: flex;
 	align-items: center;
 	gap: 8rpx;
-	font-size: 22rpx;
+	font-size: 24rpx;
 	/* 蓝底气泡上只能走白字：纯白会抢正文的注意力，用 88% 白（对比度 ~7:1） */
 	color: rgba(255, 255, 255, 0.88);
 }
@@ -346,7 +347,7 @@ function onFallbackChip() {
 }
 
 .activity-text {
-	font-size: 22rpx;
+	font-size: 24rpx;
 	color: #4E5969;
 }
 
@@ -393,7 +394,7 @@ function onFallbackChip() {
 
 .thinking-text {
 	margin-left: 8rpx;
-	font-size: 25rpx;
+	font-size: 28rpx;
 	color: #86909C;
 }
 
@@ -409,7 +410,7 @@ function onFallbackChip() {
 }
 
 .progress-text {
-	font-size: 22rpx;
+	font-size: 24rpx;
 	color: #86909C;
 }
 
@@ -421,7 +422,7 @@ function onFallbackChip() {
 }
 
 .unknown-text {
-	font-size: 22rpx;
+	font-size: 24rpx;
 	color: #86909C;
 }
 
@@ -461,7 +462,7 @@ function onFallbackChip() {
 }
 
 .end-tip-text {
-	font-size: 23rpx;
+	font-size: 26rpx;
 	color: #4E5969;
 	line-height: 1.6;
 	word-break: break-all;
@@ -475,7 +476,7 @@ function onFallbackChip() {
 }
 
 .retry-btn-text {
-	font-size: 22rpx;
+	font-size: 24rpx;
 	color: #4C6FFF;
 }
 

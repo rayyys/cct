@@ -297,13 +297,13 @@ onUnload(() => {
 }
 
 .new-session-text {
-	font-size: 22rpx;
+	font-size: 24rpx;
 	color: #4E5969;
 }
 
 .top-title {
 	justify-self: center;
-	font-size: 34rpx;
+	font-size: 36rpx;
 	font-weight: 600;
 	color: #1D2129;
 	white-space: nowrap;
@@ -351,7 +351,7 @@ onUnload(() => {
 }
 
 .conn-text {
-	font-size: 22rpx;
+	font-size: 24rpx;
 	color: #4E5969;
 }
 
@@ -395,14 +395,14 @@ onUnload(() => {
 }
 
 .welcome-title {
-	font-size: 38rpx;
+	font-size: 40rpx;
 	font-weight: 600;
 	color: #1D2129;
 	margin-bottom: 14rpx;
 }
 
 .welcome-desc {
-	font-size: 25rpx;
+	font-size: 28rpx;
 	color: #86909C;
 	text-align: center;
 	line-height: 1.6;
@@ -438,7 +438,7 @@ onUnload(() => {
 }
 
 .demo-card-label {
-	font-size: 28rpx;
+	font-size: 30rpx;
 	font-weight: 500;
 	color: #1D2129;
 	min-width: 0;
@@ -497,8 +497,7 @@ onUnload(() => {
 	min-width: 0;
 	height: 60rpx;
 	background: transparent;
-	/* 胶囊缩小后字号不变，保证输入内容可读性 */
-	font-size: 28rpx;
+	font-size: 32rpx;
 	color: #000000;
 }
 

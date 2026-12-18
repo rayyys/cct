@@ -51,7 +51,7 @@ function onClick() {
 }
 
 .quick-chip-text {
-	font-size: 25rpx;
+	font-size: 28rpx;
 	color: #1D2129;
 }
 </style>
