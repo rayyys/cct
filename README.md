@@ -19,6 +19,7 @@
 - 输入区布局：`.input-bar` 绝对定位锚在页面底部（`bottom: 0` + `padding-bottom: 48rpx + 安全区`，胶囊因此不贴屏幕底边）、自身无背景也不占 flex 高度（消息流铺到屏幕底、可从胶囊下方滚过），`pointer-events` 只给 `.input-shell`；`.message-list`/`.welcome` 预留 `220rpx + 安全区` 的 padding-bottom，保证最后一条能滚到胶囊上方不被遮挡；`.chat-scroll` 设 `position:relative; z-index:0` 自成一个层叠上下文，拦住高德地图容器/标记内部的高 z-index 透出到胶囊之上；胶囊用两层 y 偏移为小正值的投影（轻、贴：主投影 `0 5rpx 10rpx/.17` + 接触阴影 `0 1rpx 4rpx/.13`，总扩散约 8px），下沿重于上沿但上侧仍分到部分阴影
 - 定位类图标用 Element Plus 的 `<el-icon><LocationFilled /></el-icon>`（欢迎卡片、定位卡片内为品牌红 `#F53F3F`；用户气泡内为白色）；`main.js` 只全局注册 `ElIcon` 并引入 `element-plus/es/components/icon/style/css`，不引全量样式
 - 助手品牌标识（欢迎态大图标、消息头像）统一用 `components/common/AgentMark.vue`，设计源文件为 `src/icon/大模型.svg`：内联渲染 + `fill="currentColor"`，颜色和尺寸由使用处样式决定（当前均为蓝底白图标）；顶栏无图标，只有居中标题文字
+- PC 端适配（视口 ≥ 1024px，断点在 `pages/chat/index.vue` 的 `DESKTOP_QUERY`）：手机端 / PC 端各一套模板（`ChatMobile.vue` / `ChatDesktop.vue`），共用同一份会话逻辑；PC 端竖向滚动交予浏览器整页滚动，顶栏通栏固定（发起新会话贴视口左上角、连接状态贴视口右上角，不显示标题），内容列限宽 750px 居中、两侧留白，输入胶囊固定在视口底部并与内容列同宽
 
 ## 快速开始
 
@@ -110,8 +111,10 @@ node scripts/smoke.mjs <API_BASE> <token> [消息]   # 可选：对真实后端�
 
 ```
 src/
-  pages/chat/index.vue            单会话聊天页
+  pages/chat/index.vue            单会话聊天页外壳（会话逻辑 + 按视口宽度切换两套模板）
   components/chat/
+    ChatMobile.vue                手机端模板（< 1024px，消息区 scroll-view 内部滚动）
+    ChatDesktop.vue               PC 端模板（>= 1024px，浏览器整页滚动 + 内容列限宽居中）
     MessageItem.vue               消息容器（用户气泡 / 助手内容块 / 过程提示 / 终态提示）
     MarkdownBlock.vue             Markdown 渲染（禁用内联 HTML）
     LocationRequestCard.vue       定位请求卡片
