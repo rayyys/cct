@@ -70,7 +70,7 @@
 					class="chat-input"
 					:disabled="!ready"
 					confirm-type="send"
-					placeholder="输入问题，例如：查找沧州市附近充电站"
+					placeholder="请在此处输入问题"
 					placeholder-class="input-placeholder"
 					@confirm="onSend"
 				/>
@@ -297,13 +297,13 @@ onUnload(() => {
 }
 
 .new-session-text {
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #4E5969;
 }
 
 .top-title {
 	justify-self: center;
-	font-size: 36rpx;
+	font-size: var(--fs-heading, 36rpx);
 	font-weight: 600;
 	color: #1D2129;
 	white-space: nowrap;
@@ -351,7 +351,7 @@ onUnload(() => {
 }
 
 .conn-text {
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #4E5969;
 }
 
@@ -395,14 +395,14 @@ onUnload(() => {
 }
 
 .welcome-title {
-	font-size: 40rpx;
+	font-size: var(--fs-display, 40rpx);
 	font-weight: 600;
 	color: #1D2129;
 	margin-bottom: 14rpx;
 }
 
 .welcome-desc {
-	font-size: 28rpx;
+	font-size: var(--fs-control, 28rpx);
 	color: #86909C;
 	text-align: center;
 	line-height: 1.6;
@@ -432,13 +432,13 @@ onUnload(() => {
 }
 
 .demo-card-icon {
-	font-size: 44rpx;
+	font-size: var(--fs-icon, 44rpx);
 	color: #F53F3F;
 	flex-shrink: 0;
 }
 
 .demo-card-label {
-	font-size: 30rpx;
+	font-size: var(--fs-subtitle, 30rpx);
 	font-weight: 500;
 	color: #1D2129;
 	min-width: 0;
@@ -497,7 +497,7 @@ onUnload(() => {
 	min-width: 0;
 	height: 60rpx;
 	background: transparent;
-	font-size: 32rpx;
+	font-size: var(--fs-body, 32rpx);
 	color: #000000;
 }
 
@@ -532,7 +532,7 @@ onUnload(() => {
 
 .send-icon {
 	/* el-icon 尺寸跟 font-size，颜色靠 fill:currentColor 继承 */
-	font-size: 36rpx;
+	font-size: var(--fs-iconBtn, 36rpx);
 	color: #FFFFFF;
 }
 

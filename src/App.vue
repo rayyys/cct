@@ -1,6 +1,15 @@
 <script>
-// 应用级无自定义初始化逻辑；uni-app 要求保留 App.vue 承载全局样式
-export default {}
+// 应用级启动：把字号档位令牌写入 :root CSS 变量，并监听 resize 重算
+import { applyFontVars } from './utils/fontScale.js'
+
+export default {
+  onLaunch() {
+    applyFontVars()
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', applyFontVars)
+    }
+  }
+}
 </script>
 
 <style>

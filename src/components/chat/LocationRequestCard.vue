@@ -133,7 +133,7 @@ function submitFallback() {
 
 .loc-icon {
 	/* el-icon 尺寸跟随 font-size，图标靠 fill:currentColor 继承这里的红 */
-	font-size: 44rpx;
+	font-size: var(--fs-icon, 44rpx);
 	color: #F53F3F;
 }
 
@@ -146,7 +146,7 @@ function submitFallback() {
 }
 
 .loc-reason {
-	font-size: 30rpx;
+	font-size: var(--fs-subtitle, 30rpx);
 	color: #363B45;
 	line-height: 1.6;
 	word-break: break-all;
@@ -154,14 +154,14 @@ function submitFallback() {
 
 .loc-done {
 	margin-top: 8rpx;
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #86909C;
 }
 
 /* 定位失败说明：与完成文案同构的灰字行，不用报错红（降级是预期路径而非异常） */
 .loc-fail {
 	margin-top: 8rpx;
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #86909C;
 }
 
@@ -188,7 +188,7 @@ function submitFallback() {
 
 .loc-btn-text {
 	color: #ffffff;
-	font-size: 28rpx;
+	font-size: var(--fs-control, 28rpx);
 	font-weight: 500;
 }
 </style>

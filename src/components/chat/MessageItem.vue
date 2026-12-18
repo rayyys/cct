@@ -257,7 +257,7 @@ function onFallbackChip() {
 
 .user-text {
 	color: #FFFFFF;
-	font-size: 32rpx;
+	font-size: var(--fs-body, 32rpx);
 	line-height: 1.6;
 	word-break: break-all;
 }
@@ -267,14 +267,14 @@ function onFallbackChip() {
 	display: flex;
 	align-items: center;
 	gap: 8rpx;
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	/* 蓝底气泡上只能走白字：纯白会抢正文的注意力，用 88% 白（对比度 ~7:1） */
 	color: rgba(255, 255, 255, 0.88);
 }
 
 /* 定位标记：蓝底上红色对比度不够，跟文字一起用白 */
 .user-loc-icon {
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #FFFFFF;
 }
 
@@ -347,7 +347,7 @@ function onFallbackChip() {
 }
 
 .activity-text {
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #4E5969;
 }
 
@@ -394,7 +394,7 @@ function onFallbackChip() {
 
 .thinking-text {
 	margin-left: 8rpx;
-	font-size: 28rpx;
+	font-size: var(--fs-control, 28rpx);
 	color: #86909C;
 }
 
@@ -410,7 +410,7 @@ function onFallbackChip() {
 }
 
 .progress-text {
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #86909C;
 }
 
@@ -422,7 +422,7 @@ function onFallbackChip() {
 }
 
 .unknown-text {
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #86909C;
 }
 
@@ -457,12 +457,12 @@ function onFallbackChip() {
 }
 
 .end-tip.cancelled .end-tip-text {
-	font-size: 22rpx;
+	font-size: var(--fs-mini, 22rpx);
 	color: #86909C;
 }
 
 .end-tip-text {
-	font-size: 26rpx;
+	font-size: var(--fs-tip, 26rpx);
 	color: #4E5969;
 	line-height: 1.6;
 	word-break: break-all;
@@ -476,7 +476,7 @@ function onFallbackChip() {
 }
 
 .retry-btn-text {
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #4C6FFF;
 }
 

@@ -51,7 +51,7 @@ function onClick() {
 }
 
 .quick-chip-text {
-	font-size: 28rpx;
+	font-size: var(--fs-control, 28rpx);
 	color: #1D2129;
 }
 </style>

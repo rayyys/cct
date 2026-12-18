@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
 }
 
 .jump-tip-text {
-	font-size: 20rpx;
+	font-size: var(--fs-micro, 20rpx);
 	color: #ffffff;
 	line-height: 1;
 	text-align: center;
@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
 }
 
 .overlay-text {
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #4E5969;
 }
 
@@ -302,7 +302,7 @@ onBeforeUnmount(() => {
 }
 
 .ep-name {
-	font-size: 26rpx;
+	font-size: var(--fs-tip, 26rpx);
 	color: #1D2129;
 	font-weight: 500;
 	/* 超长地名折行显示全部（不再 nowrap+ellipsis 截断）；min-width:0 使其在 flex 里可收缩换行 */
@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
 
 /* 指标行内文本：公里数加粗大字，预估耗时小字，均靠右侧与地名同行居中对齐 */
 .distance {
-	font-size: 32rpx;
+	font-size: var(--fs-body, 32rpx);
 	font-weight: 600;
 	color: #1D2129;
 	line-height: 1.3;
@@ -322,14 +322,14 @@ onBeforeUnmount(() => {
 }
 
 .duration {
-	font-size: 24rpx;
+	font-size: var(--fs-aux, 24rpx);
 	color: #4E5969;
 	line-height: 1.3;
 	flex-shrink: 0;
 }
 
 .est {
-	font-size: 20rpx;
+	font-size: var(--fs-micro, 20rpx);
 	color: #A8AEB8;
 }
 
@@ -344,7 +344,7 @@ onBeforeUnmount(() => {
 .fail-text {
 	flex: 1;
 	min-width: 0;
-	font-size: 22rpx;
+	font-size: var(--fs-mini, 22rpx);
 	color: #F53F3F;
 	line-height: 1.6;
 	word-break: break-all;
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
 }
 
 .retry-text {
-	font-size: 22rpx;
+	font-size: var(--fs-mini, 22rpx);
 	color: #4E5969;
 }
 </style>
