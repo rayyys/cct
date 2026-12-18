@@ -2,12 +2,14 @@
  * 高德地图 JS API 2.0 封装（仅 H5）
  * ---------------------------------------------------------------------------
  * - 懒加载：首次需要地图时才注入 SDK 脚本，并设置安全密钥
- * - 定位：AMap.Geolocation 插件，返回 GCJ-02 坐标（高德定位结果本身就是 GCJ-02，无需转换），
- *   由定位卡片调用，失败时卡片走沧州兜底提交
+ * - 定位：初版走 locateByAmapIp（高德 Web 服务 v3/ip），不依赖浏览器原生
+ *   navigator.geolocation，因此在 HTTP 非安全上下文下仍可用，精度为城市级；
+ *   locateWithAmap（JS SDK 的 AMap.Geolocation）保留作为 HTTPS 上线后的回切入口，
+ *   当前不再默认调用。
  * - 驾车规划：AMap.Driving，`recommended` 策略映射为 JS SDK 的 REAL_TRAFFIC（考虑实时路况），
  *   不套用后端 Web API 的数字策略值
  */
-import { AMAP_JS_API_KEY, AMAP_JS_SECURITY_CODE } from './config.js'
+import { AMAP_JS_API_KEY, AMAP_JS_SECURITY_CODE, AMAP_WEB_SERVICE_KEY } from './config.js'
 
 const AMAP_LOADER_URL = 'https://webapi.amap.com/loader.js'
 
@@ -53,6 +55,65 @@ export function loadAmap() {
     throw err
   })
   return amapPromise
+}
+
+/**
+ * 通过高德 Web 服务 v3/ip 接口获取大致位置（城市中心坐标，GCJ-02）
+ *
+ * 为什么走 IP 定位：当前部署形态为 HTTP + 裸 IP，浏览器在非安全上下文下会硬性拒绝
+ * navigator.geolocation；高德 JS SDK 的 AMap.Geolocation 也依赖同一接口，实际拿不到精确定位。
+ * restapi.amap.com/v3/ip 由服务端根据请求方 IP 反查归属地，与 secure context 无关，因此
+ * 现阶段作为主链路，精度城市级（误差 5～30 km）。
+ *
+ * 协议约束：本函数返回对象仍携带附加的 city/province/approximate 等字段供 UI 使用，
+ * 提交后端前由 useChatSession.send 按协议裁到 4 个必填字段。
+ *
+ * @param {{signal?: AbortSignal}} [options]
+ * @returns {Promise<{
+ *   longitude: number, latitude: number,
+ *   coordinateSystem: 'GCJ-02', capturedAt: string,
+ *   approximate: true, province: string, city: string
+ * }>}
+ */
+export async function locateByAmapIp(options = {}) {
+  if (!AMAP_WEB_SERVICE_KEY) {
+    throw new Error('未配置高德 Web 服务 key，请在 .env.local 中设置 VITE_AMAP_WEB_SERVICE_KEY')
+  }
+  const url = `https://restapi.amap.com/v3/ip?key=${encodeURIComponent(AMAP_WEB_SERVICE_KEY)}`
+  let res
+  try {
+    res = await fetch(url, { method: 'GET', signal: options.signal })
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw e
+    throw new Error('IP 定位请求失败，请检查网络')
+  }
+  if (!res.ok) throw new Error(`IP 定位 HTTP ${res.status}`)
+  let data
+  try {
+    data = await res.json()
+  } catch (e) {
+    throw new Error('IP 定位响应解析失败')
+  }
+  // 高德 Web 服务成功约定：status==='1'；rectangle 形如 "116.7,38.2|117.0,38.5"（左下|右上）
+  if (!data || String(data.status) !== '1' || !data.rectangle) {
+    throw new Error(data && data.info ? `IP 定位失败：${data.info}` : 'IP 定位失败')
+  }
+  const [leftDown, rightUp] = String(data.rectangle).split('|')
+  const [x1, y1] = String(leftDown).split(',').map(Number)
+  const [x2, y2] = String(rightUp).split(',').map(Number)
+  if (![x1, y1, x2, y2].every(Number.isFinite)) {
+    throw new Error('IP 定位返回的矩形范围不合法')
+  }
+  return {
+    longitude: (x1 + x2) / 2,
+    latitude: (y1 + y2) / 2,
+    coordinateSystem: 'GCJ-02',
+    capturedAt: new Date().toISOString(),
+    approximate: true,
+    province: data.province || '',
+    // 部分运营商城市字段为空字符串或 []，兜底用省级名，再兜底为「中国大陆」
+    city: (typeof data.city === 'string' && data.city) || data.province || '中国大陆'
+  }
 }
 
 /**

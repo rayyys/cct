@@ -1,14 +1,16 @@
 <!--
   定位请求卡片（content block: location_request）
   - 显示后端给出的定位原因（reason）与按钮文字（label），purpose 决定点击后随消息发送的文案
-  - 点主按钮 → 真实定位（locateWithAmap，仅用户主动点击后申请）；状态机：
+  - 点主按钮 → 高德 IP 定位（locateByAmapIp，不依赖浏览器原生 geolocation），状态机：
       idle → locating（防连点）→ submitted（成功，锁卡）
                           └──→ failed（主按钮永久置灰，不允许重复点击，emit failed 通知外层）
                                → 降级快捷胶囊由 MessageItem 渲染在回答卡片外侧下方，
                                  点击时回调本组件 submitFallback()，显式点击后才降级提交
-  - HTTP 非安全上下文下精确定位与 IP 降级都拿不到结果，必然走 failed 降级分支；
-    上 HTTPS 后无需改动，成功路径自动生效
-  - 降级提交携带沧州默认坐标（见 defaultLocation），消息原文写明「沧州市」，对用户与 Agent 都透明
+  - 主链路走 IP 定位的原由：初版部署为 HTTP + 裸 IP，浏览器在非安全上下文下拒绝
+    navigator.geolocation，高德 JS SDK 的 AMap.Geolocation 同样拿不到精确结果；v3/ip 与
+    secure context 无关，能返城市级坐标（误差 5～30 km）；HTTPS 上线后可切回精确路径。
+  - IP 定位失败（无网/key 失效/额度用尽）时才落到降级分支，携带沧州默认坐标（见 defaultLocation）
+    保证用户至少能完成一次提交；消息原文写明「沧州市」，对用户与 Agent 都透明
 -->
 <template>
 	<view class="loc-card">
@@ -18,7 +20,7 @@
 		<view class="loc-body">
 			<text class="loc-reason">{{ block.reason || '需要你的位置' }}</text>
 			<text v-if="phase === 'submitted'" class="loc-done">{{ submittedText }}</text>
-			<text v-else-if="phase === 'failed'" class="loc-fail">当前环境无法获取真实定位</text>
+			<text v-else-if="phase === 'failed'" class="loc-fail">无法获取大致位置，可降级使用沧州市坐标继续</text>
 			<view
 				class="loc-btn"
 				:class="{ disabled: primaryDisabled }"
@@ -34,7 +36,7 @@
 import { ref, computed } from 'vue'
 import { LocationFilled } from '@element-plus/icons-vue'
 import { locationReplyText, locationFallbackText } from '../../services/chatStore.js'
-import { locateWithAmap } from '../../utils/amap.js'
+import { locateByAmapIp } from '../../utils/amap.js'
 
 const props = defineProps({
 	/** location_request 内容块 */
@@ -50,17 +52,20 @@ const emit = defineEmits(['submit', 'failed'])
  * → failed 失败（主按钮永久置灰，展示降级次按钮）→ submitted 已提交锁卡
  */
 const phase = ref('idle')
-/** 区分提交后完成文案：真实定位 / 沧州降级 */
+/** 区分提交后完成文案：IP 定位成功（带城市名） / 沧州降级 */
 const usedFallback = ref(false)
+/** IP 定位成功时回填到的城市名，拼接完成提示 */
+const detectedCity = ref('')
 
 const primaryDisabled = computed(() => props.disabled || phase.value !== 'idle')
 const primaryText = computed(() =>
 	phase.value === 'locating' ? '定位中…' : (props.block.label || '使用当前位置')
 )
 const fallbackText = computed(() => locationFallbackText(props.block.purpose))
-const submittedText = computed(() =>
-	usedFallback.value ? '已使用沧州市位置坐标提交' : '已使用当前位置提交'
-)
+const submittedText = computed(() => {
+	if (usedFallback.value) return '已使用沧州市位置坐标提交'
+	return detectedCity.value ? `已定位到：${detectedCity.value}（IP 大致位置）` : '已使用当前位置提交'
+})
 
 // 降级胶囊渲染在卡片外部（MessageItem），文案与提交动作从这里取/回调
 defineExpose({ fallbackText, submitFallback })
@@ -80,13 +85,15 @@ async function onLocate() {
 	if (primaryDisabled.value) return
 	phase.value = 'locating'
 	try {
-		// approximate 等多余字段由 useChatSession.send 按协议裁成 4 个必填字段
-		const loc = await locateWithAmap()
+		// 主链路：高德 Web 服务 v3/ip；approximate/city/province 等多余字段由
+		// useChatSession.send 按协议裁回 4 个必填字段
+		const loc = await locateByAmapIp()
 		usedFallback.value = false
+		detectedCity.value = loc.city || ''
 		phase.value = 'submitted'
 		emit('submit', locationReplyText(props.block.purpose), loc)
 	} catch (e) {
-		// 失败即锁死主按钮（不允许重复点击），并通知外层在卡片外展示降级胶囊
+		// IP 定位失败即锁死主按钮（不允许重复点击），通知外层在卡片外展示降级胶囊
 		phase.value = 'failed'
 		emit('failed', props.block)
 	}

@@ -1,7 +1,7 @@
 <!--
   单条消息容器（聊天区白底 #FFFFFF）
   - user：右侧气泡（背景 #0265FE + 白字，附带位置时显示白色定位标记）
-  - assistant：左侧头像 + 内容卡片（背景 #F7F7F7 + 黑字；头像为 common/AgentMark.vue，源自 src/icon/大模型.svg，白色）
+  - assistant：内容卡片（背景 #F7F7F7 + 黑字），不再在左侧渲染大模型头像
       · 过程提示：工具开始/结束、上下文压缩（不是聊天回复，仅作进度展示）
       · blocks 按首次出现顺序渲染，未知类型显示占位；定位卡与导航卡统一受时序门控：
         本轮结束后才呈现，且固定排在文字块之后（见 orderedBlocks）
@@ -27,9 +27,6 @@
 
 		<!-- 助手消息 -->
 		<view v-else class="assistant-row">
-			<view class="avatar">
-				<AgentMark class="avatar-icon" />
-			</view>
 			<!-- 卡片列：回复卡片 + 卡片外下方的快捷胶囊 -->
 			<view class="assistant-main">
 			<view class="assistant-body">
@@ -106,7 +103,6 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { LocationFilled } from '@element-plus/icons-vue'
-import AgentMark from '../common/AgentMark.vue'
 import QuickActionChip from '../common/QuickActionChip.vue'
 import MarkdownBlock from './MarkdownBlock.vue'
 import LocationRequestCard from './LocationRequestCard.vue'
@@ -285,27 +281,6 @@ function onFallbackChip() {
 .assistant-row {
 	display: flex;
 	align-items: flex-start;
-	gap: 16rpx;
-}
-
-.avatar {
-	width: 84rpx;
-	height: 84rpx;
-	border-radius: 50%;
-	background: linear-gradient(135deg, #6E85FF, #4C6FFF);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex-shrink: 0;
-	box-shadow: 0 4rpx 12rpx rgba(76, 111, 255, 0.3);
-}
-
-/* 内联 svg 头像：尺寸给盒子，颜色由 currentColor 传给 path 的 fill */
-.avatar-icon {
-	display: block;
-	width: 60rpx;
-	height: 60rpx;
-	color: #ffffff;
 }
 
 .assistant-main {

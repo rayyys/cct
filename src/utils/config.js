@@ -33,3 +33,9 @@ export const AMAP_JS_API_KEY = import.meta.env.VITE_AMAP_JS_API_KEY || ''
 
 /** 高德 JS API 安全密钥（配合 JS API key 使用，正式环境应改为服务端代理） */
 export const AMAP_JS_SECURITY_CODE = import.meta.env.VITE_AMAP_JS_SECURITY_CODE || ''
+
+/**
+ * 高德 Web 服务 key（用于 restapi.amap.com 的 IP 定位等接口）
+ * 初版直接下发到前端，正式环境应改为服务端代理；参考 .env.example 注释。
+ */
+export const AMAP_WEB_SERVICE_KEY = import.meta.env.VITE_AMAP_WEB_SERVICE_KEY || ''
