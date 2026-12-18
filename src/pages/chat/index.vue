@@ -464,8 +464,8 @@ onUnload(() => {
 	bottom: 0;
 	padding: 16rpx 24rpx;
 	/* 离屏幕底留一段空间：胶囊不贴底，下沿投影也有地方展开 */
-	padding-bottom: calc(48rpx + constant(safe-area-inset-bottom));
-	padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+	padding-bottom: calc(24rpx + constant(safe-area-inset-bottom));
+	padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
 	background: transparent;
 	z-index: 10;
 	pointer-events: none;

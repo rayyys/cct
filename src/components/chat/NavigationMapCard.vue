@@ -262,21 +262,21 @@ onBeforeUnmount(() => {
 }
 
 .route-rows {
-	display: flex;
-	flex-direction: column;
-	gap: 10rpx;
+	/* 两列网格：左列地名、右列指标；右列 auto 取两行较宽者，左列因此两行等宽对齐 */
+	display: grid;
+	/* 左列用 minmax(0,1fr) 而非 1fr，否则轨道 min-width:auto 会阻止长地名换行 */
+	grid-template-columns: minmax(0, 1fr) auto;
+	column-gap: 20rpx;
+	row-gap: 10rpx;
+	align-items: center;
 }
 
-/* 每行：左侧起终点名 + 右侧对应指标，垂直居中对齐 */
+/* 每行：左侧起终点名 + 右侧对应指标；display:contents 让 .ep 与指标升为 .route-rows 的直接网格项，列宽才能跨行共享 */
 .route-line {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 20rpx;
+	display: contents;
 }
 
 .ep {
-	flex: 1;
 	display: flex;
 	/* 地名可能折行，圆点对齐首行比居中更整齐 */
 	align-items: flex-start;
@@ -312,20 +312,20 @@ onBeforeUnmount(() => {
 	overflow-wrap: anywhere;
 }
 
-/* 指标行内文本：公里数加粗大字，预估耗时小字，均靠右侧与地名同行居中对齐 */
+/* 指标文本：公里数加粗大字，预估耗时小字；作为右列网格项右对齐 */
 .distance {
 	font-size: var(--fs-body, 32rpx);
 	font-weight: 600;
 	color: #1D2129;
 	line-height: 1.3;
-	flex-shrink: 0;
+	justify-self: end;
 }
 
 .duration {
 	font-size: var(--fs-aux, 24rpx);
 	color: #4E5969;
 	line-height: 1.3;
-	flex-shrink: 0;
+	justify-self: end;
 }
 
 .est {
