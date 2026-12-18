@@ -151,22 +151,21 @@ defineExpose({ scrollToBottom })
 }
 
 .pc-top-bar-inner {
-	height: 100rpx;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	/* 相对视口左右边缘留 24px，按钮落在左上角 / 右上角 */
-	padding: 0 24px;
+	/* 胶囊留白：左右 24px，上 12px（原上留白一半），下不留白（胶囊高 40px，顶栏总高 52px） */
+	padding: 12px 24px 0;
 }
 
-/* 发起新会话：与右侧连接状态同一胶囊规格 */
+/* 发起新会话：与右侧连接状态同一胶囊规格（PC 端按钮放大，文字与正文对话同字号） */
 .new-session-btn {
 	display: flex;
 	align-items: center;
-	padding: 8rpx 20rpx;
-	border-radius: 28rpx;
+	padding: 12rpx 28rpx;
+	border-radius: 34rpx;
 	background: #ffffff;
-	border: 2rpx solid #E3E6EA;
+	border: 4rpx solid #E3E6EA;
 	transition: transform 0.12s ease, opacity 0.12s ease;
 }
 
@@ -180,23 +179,23 @@ defineExpose({ scrollToBottom })
 }
 
 .new-session-text {
-	font-size: var(--fs-aux, 24rpx);
+	font-size: var(--fs-body, 32rpx);
 	color: #4E5969;
 }
 
 .conn-tag {
 	display: flex;
 	align-items: center;
-	gap: 8rpx;
-	padding: 8rpx 20rpx;
-	border-radius: 28rpx;
+	gap: 10rpx;
+	padding: 12rpx 28rpx;
+	border-radius: 34rpx;
 	background: #ffffff;
-	border: 2rpx solid #E3E6EA;
+	border: 4rpx solid #E3E6EA;
 }
 
 .conn-dot {
-	width: 12rpx;
-	height: 12rpx;
+	width: 16rpx;
+	height: 16rpx;
 	border-radius: 50%;
 	background: #A8AEB8;
 }
@@ -225,16 +224,16 @@ defineExpose({ scrollToBottom })
 }
 
 .conn-text {
-	font-size: var(--fs-aux, 24rpx);
+	font-size: var(--fs-body, 32rpx);
 	color: #4E5969;
 }
 
-/* 内容列：限宽 750px 居中，两侧留白；顶部让出固定顶栏高度 */
+/* 内容列：限宽 750px 居中，两侧留白；顶部让出固定顶栏高度（上留白 12px + 胶囊 40px = 52px） */
 .pc-content {
 	width: 100%;
 	max-width: 750px;
 	margin: 0 auto;
-	padding-top: 100rpx;
+	padding-top: 52px;
 }
 
 .welcome {
