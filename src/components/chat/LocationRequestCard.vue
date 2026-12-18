@@ -1,15 +1,14 @@
 <!--
   定位请求卡片（content block: location_request）
   - 显示后端给出的定位原因（reason）与按钮文字（label），purpose 决定点击后随消息发送的文案
-  - 点主按钮 → 高德 IP 定位（locateByAmapIp，不依赖浏览器原生 geolocation），状态机：
+  - 点主按钮 → 定位，状态机：
       idle → locating（防连点）→ submitted（成功，锁卡）
                           └──→ failed（主按钮永久置灰，不允许重复点击，emit failed 通知外层）
                                → 降级快捷胶囊由 MessageItem 渲染在回答卡片外侧下方，
                                  点击时回调本组件 submitFallback()，显式点击后才降级提交
-  - 主链路走 IP 定位的原由：初版部署为 HTTP + 裸 IP，浏览器在非安全上下文下拒绝
-    navigator.geolocation，高德 JS SDK 的 AMap.Geolocation 同样拿不到精确结果；v3/ip 与
-    secure context 无关，能返城市级坐标（误差 5～30 km）；HTTPS 上线后可切回精确路径。
-  - IP 定位失败（无网/key 失效/额度用尽）时才落到降级分支，携带沧州默认坐标（见 defaultLocation）
+  - 主链路：HTTPS 安全上下文优先走 locateWithAmap（高德 AMap.Geolocation，可拿精确定位），
+    失败或 HTTP 非安全上下文回落 locateByAmapIp（v3/ip，城市级坐标，误差 5～30 km）；
+    两者都失败（无网/key 失效/额度用尽）时才落到降级分支，携带沧州默认坐标（见 defaultLocation）
     保证用户至少能完成一次提交；消息原文写明「沧州市」，对用户与 Agent 都透明
 -->
 <template>
@@ -36,7 +35,7 @@
 import { ref, computed } from 'vue'
 import { LocationFilled } from '@element-plus/icons-vue'
 import { locationReplyText, locationFallbackText } from '../../services/chatStore.js'
-import { locateByAmapIp } from '../../utils/amap.js'
+import { locateByAmapIp, locateWithAmap } from '../../utils/amap.js'
 
 const props = defineProps({
 	/** location_request 内容块 */
@@ -85,9 +84,11 @@ async function onLocate() {
 	if (primaryDisabled.value) return
 	phase.value = 'locating'
 	try {
-		// 主链路：高德 Web 服务 v3/ip；approximate/city/province 等多余字段由
-		// useChatSession.send 按协议裁回 4 个必填字段
-		const loc = await locateByAmapIp()
+		// 主链路：HTTPS 安全上下文优先高德精确定位，失败或 HTTP 环境回落 IP 定位；
+		// approximate/city/province 等多余字段由 useChatSession.send 按协议裁回 4 个必填字段
+		const loc = window.isSecureContext
+			? await locateWithAmap().catch(() => locateByAmapIp())
+			: await locateByAmapIp()
 		usedFallback.value = false
 		detectedCity.value = loc.city || ''
 		phase.value = 'submitted'

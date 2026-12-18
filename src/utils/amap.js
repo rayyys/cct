@@ -2,10 +2,9 @@
  * 高德地图 JS API 2.0 封装（仅 H5）
  * ---------------------------------------------------------------------------
  * - 懒加载：首次需要地图时才注入 SDK 脚本，并设置安全密钥
- * - 定位：初版走 locateByAmapIp（高德 Web 服务 v3/ip），不依赖浏览器原生
- *   navigator.geolocation，因此在 HTTP 非安全上下文下仍可用，精度为城市级；
- *   locateWithAmap（JS SDK 的 AMap.Geolocation）保留作为 HTTPS 上线后的回切入口，
- *   当前不再默认调用。
+ * - 定位：HTTPS 安全上下文优先走 locateWithAmap（JS SDK 的 AMap.Geolocation，精确定位），
+ *   失败或 HTTP 非安全上下文回落 locateByAmapIp（高德 Web 服务 v3/ip，不依赖浏览器原生
+ *   navigator.geolocation，在城市级精度下仍可用）；调用分支见 LocationRequestCard.vue。
  * - 驾车规划：AMap.Driving，`recommended` 策略映射为 JS SDK 的 REAL_TRAFFIC（考虑实时路况），
  *   不套用后端 Web API 的数字策略值
  */
