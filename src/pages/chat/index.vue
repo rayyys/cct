@@ -258,6 +258,15 @@ onUnload(() => {
 	position: relative;
 }
 
+/* PC 端（宽视口）：根容器限宽居中，两侧留白。
+   顶栏、消息流与绝对定位的 .input-bar 都在根容器内，随列宽一起收窄 */
+@media (min-width: 768px) {
+	.chat-page {
+		max-width: 750px;
+		margin: 0 auto;
+	}
+}
+
 /* 顶部栏 */
 .top-bar {
 	background: rgba(255, 255, 255, 0.96);

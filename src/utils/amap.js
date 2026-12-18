@@ -157,7 +157,8 @@ export async function locateWithAmap(timeout = 10000) {
     const geolocation = new AMap.Geolocation({
       enableHighAccuracy: true,
       timeout,
-      noIpLocate: 0 // 定位失败时允许 IP 定位降级，返回 approximate 标记给调用方决定
+      noIpLocate: 0, // 定位失败时允许 IP 定位降级，返回 approximate 标记给调用方决定
+      GeoLocationFirst: true // PC 端也优先浏览器 H5 定位（SDK 默认仅移动端为 true），失败后再用 IP
     })
     geolocation.getCurrentPosition((status, result) => {
       if (status === 'complete' && result.position) {
