@@ -33,7 +33,7 @@
 					<AgentMark class="welcome-mark" />
 				</view>
 				<view class="welcome-title">你好，我是沧充停助手</view>
-				<view class="welcome-desc">可以问我地点、搜索周边，或让我为你规划驾车路线。规划路线需要你的出发位置时，我会向你请求定位。</view>
+				<view class="welcome-desc">可以问我地点、搜索周边充电站，让我为你规划驾车路线</view>
 				<view class="demo-cards">
 					<view
 						v-for="(card, index) in demoCards"
