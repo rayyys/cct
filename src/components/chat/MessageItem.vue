@@ -157,7 +157,7 @@ const orderedBlocks = computed(() => {
 	return rest.concat(cards)
 })
 
-/** 已知工具名 → 中文提示；未知工具显示原名 */
+/** 已知工具名 → 中文提示；仅在 tool.started 未下发 description 时作为兼容回退 */
 const TOOL_LABELS = {
 	maps_search_places: '搜索地点',
 	maps_request_location: '请求定位',
@@ -166,20 +166,34 @@ const TOOL_LABELS = {
 	charging_query_station_info: '查询站点信息'
 }
 
-/** 过程事件列表：工具 + 上下文压缩，按出现顺序 */
+/**
+ * 过程事件列表：工具 + 上下文压缩，按出现顺序。
+ * 工具行优先展示后端 tool.started 下发的 description（例如「正在查询天气」），
+ * 没有时回退到 TOOL_LABELS / tool_name。运行中只显文案本身，
+ * 结束后拼上 · 完成/失败/已取消（圆点颜色同步反馈状态）。
+ */
 const activityList = computed(() => {
 	const list = []
 	const activities = props.message.activities || {}
 	Object.keys(activities).forEach(callId => {
 		const item = activities[callId]
-		const label = TOOL_LABELS[item.tool_name] || item.tool_name || '工具'
-		let phaseText = '进行中'
+		const finished = item.phase === 'tool.finished'
 		let phase = 'running'
-		if (item.phase === 'tool.finished') {
+		let phaseText = '进行中'
+		if (finished) {
 			phase = item.status === 'succeeded' ? 'done' : 'failed'
 			phaseText = item.status === 'succeeded' ? '完成' : (item.status === 'cancelled' ? '已取消' : '失败')
 		}
-		list.push({ key: callId, text: `${label} · ${phaseText}`, phase })
+		const raw = typeof item.description === 'string' ? item.description.trim() : ''
+		let text
+		if (raw) {
+			// 后端句子默认带“正在…”，运行时直接展示即可；结束后去掉“正在”避免与“完成/失败”语义矛盾
+			text = finished ? `${raw.replace(/^正在/, '')} · ${phaseText}` : raw
+		} else {
+			const label = TOOL_LABELS[item.tool_name] || item.tool_name || '工具'
+			text = `${label} · ${phaseText}`
+		}
+		list.push({ key: callId, text, phase })
 	})
 	const compaction = props.message.compaction
 	if (compaction) {

@@ -138,8 +138,12 @@ export function applyEvent(state, event) {
       break
     case 'tool.started':
     case 'tool.finished':
-      // 用 (run.id, call_id) 关联开始与结束；仅作过程提示
-      if (msg && data.call_id) msg.activities[data.call_id] = { ...data, phase: event.type }
+      // 用 (run.id, call_id) 关联开始与结束；仅作过程提示。
+      // tool.started 可能带 description（面向用户的中文短句，例如「正在查询天气」），
+      // tool.finished 一般不再下发；这里合并写入，保证结束后仍能取到 description。
+      if (msg && data.call_id) {
+        msg.activities[data.call_id] = { ...(msg.activities[data.call_id] || {}), ...data, phase: event.type }
+      }
       break
     case 'compaction.started':
     case 'compaction.finished':
@@ -202,7 +206,9 @@ export function buildFromHistory(state, history) {
       } else if (entry.kind === 'activity' && entry.event && entry.data) {
         if (entry.event === 'tool.started' || entry.event === 'tool.finished') {
           if (entry.data.call_id) {
-            msg.activities[entry.data.call_id] = { ...entry.data, phase: entry.event }
+            // 与实时分支保持一致：合并写入，保留 started 带来的 description
+            const prev = msg.activities[entry.data.call_id] || {}
+            msg.activities[entry.data.call_id] = { ...prev, ...entry.data, phase: entry.event }
           }
         } else if (entry.event === 'compaction.started' || entry.event === 'compaction.finished') {
           msg.compaction = { ...entry.data, phase: entry.event }

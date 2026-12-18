@@ -80,6 +80,43 @@ test('工具事件按 call_id 关联；run.timing 与未知事件忽略；run.fi
   assert.ok(isFinalStatus(state.runStatus))
 })
 
+test('tool.started 的 description 在 tool.finished 到达后仍保留（合并写入 activities）', () => {
+  const state = createState()
+  startRun(state, RUN, '天气怎么样')
+  applyEvent(state, {
+    id: 1,
+    type: 'tool.started',
+    data: { call_id: 'call-w', tool_name: 'weather_query', description: '正在查询天气' }
+  })
+  const msg = findAssistantMessage(state, 'run-1')
+  assert.equal(msg.activities['call-w'].description, '正在查询天气')
+  assert.equal(msg.activities['call-w'].phase, 'tool.started')
+
+  // tool.finished 通常不再下发 description，合并后仍能读到
+  applyEvent(state, {
+    id: 2,
+    type: 'tool.finished',
+    data: { call_id: 'call-w', tool_name: 'weather_query', status: 'succeeded', error: null }
+  })
+  assert.equal(msg.activities['call-w'].phase, 'tool.finished')
+  assert.equal(msg.activities['call-w'].status, 'succeeded')
+  assert.equal(msg.activities['call-w'].description, '正在查询天气', 'finished 应保留 started 的 description')
+
+  // 若 finished 也带 description，以 finished 为准
+  applyEvent(state, {
+    id: 3,
+    type: 'tool.started',
+    data: { call_id: 'call-m', tool_name: 'maps_search_places', description: '正在搜索地点' }
+  })
+  applyEvent(state, {
+    id: 4,
+    type: 'tool.finished',
+    data: { call_id: 'call-m', tool_name: 'maps_search_places', status: 'failed', description: '搜索地点失败', error: { code: 'tool_timeout', message: 'timeout' } }
+  })
+  assert.equal(msg.activities['call-m'].description, '搜索地点失败')
+  assert.equal(msg.activities['call-m'].status, 'failed')
+})
+
 test('buildFromHistory：重建用户输入、完整块与活动，并返回活动运行及其游标', () => {
   const state = createState()
   const active = buildFromHistory(state, {
