@@ -86,9 +86,9 @@
 				</view>
 			</view>
 
-			<!-- 真实定位失败后的降级入口：与导航建议胶囊同在回答卡片外侧下方，
+			<!-- 真实定位失败后的降级入口：与导航建议胶囊同在回答卡片外侧下方，同样仅限最新一条；
 			     点击回调定位卡暴露的 submitFallback 完成提交与锁卡 -->
-			<view v-if="locFailedBlock" class="suggest-row">
+			<view v-if="locFailedBlock && isLatest" class="suggest-row">
 				<QuickActionChip :text="locationFallbackText(locFailedBlock.purpose)" @click="onFallbackChip" />
 			</view>
 
@@ -115,7 +115,10 @@ import { runStatusLabel, isFinalStatus, hasStationTable, locationFallbackText } 
 
 const props = defineProps({
 	/** 消息对象：user 为 {id, role, text, location}；assistant 为 createAssistantMessage 结构 */
-	message: { type: Object, required: true }
+	message: { type: Object, required: true },
+	/** 是否是全列表最后一条消息：卡片外的快捷胶囊（导航建议 / 定位降级）只显示在最新回答下方，
+	    新一轮开始后旧胶囊随之消失，避免历史消息上挂着过时入口 */
+	isLatest: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['location-submit', 'retry', 'suggest'])
@@ -139,8 +142,8 @@ const running = computed(() => props.message.role === 'assistant' && !isFinalSta
 /** 本轮回答里是否给出了充电站表格（定位/查询失败时只有工具事件、没有可用列表，不配出导航胶囊） */
 const hasTable = computed(() => hasStationTable(props.message.blocks))
 
-/** 搜索过、回答含充电站表格且该轮已结束（运行中不显示，避免点击撞上一轮未结束） */
-const showNavChip = computed(() => hasChargingSearch.value && hasTable.value && !running.value)
+/** 搜索过、回答含充电站表格、该轮已结束且是最新一条回答（运行中/历史消息均不显示） */
+const showNavChip = computed(() => hasChargingSearch.value && hasTable.value && !running.value && props.isLatest)
 
 const statusText = computed(() => runStatusLabel(props.message.status))
 

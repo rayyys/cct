@@ -50,9 +50,10 @@
 			<!-- 消息列表 -->
 			<view v-else class="message-list">
 				<MessageItem
-					v-for="msg in state.messages"
+					v-for="(msg, i) in state.messages"
 					:key="msg.id"
 					:message="msg"
+					:is-latest="i === state.messages.length - 1"
 					@location-submit="onLocationSubmit"
 					@retry="onRetry"
 					@suggest="onSendText"
