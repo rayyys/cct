@@ -234,7 +234,7 @@ export function buildFromHistory(state, history) {
 
 /** 定位请求块 → 用户点击后应发送的下一条普通消息文案 */
 export function locationReplyText(purpose) {
-  return purpose === 'nearby_center' ? '使用这个位置继续刚才的周边查询' : '使用这个位置作为出发点'
+  return purpose === 'nearby_center' ? '使用这个位置继续刚刚的查询' : '使用这个位置作为出发点'
 }
 
 /**

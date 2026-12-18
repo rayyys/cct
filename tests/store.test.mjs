@@ -160,7 +160,7 @@ test('applyRunFinal 同步运行与消息的终态', () => {
 
 test('定位提交文案：真实定位与沧州降级均按 purpose 区分句式', () => {
   assert.equal(locationReplyText('route_origin'), '使用这个位置作为出发点')
-  assert.equal(locationReplyText('nearby_center'), '使用这个位置继续刚才的周边查询')
+  assert.equal(locationReplyText('nearby_center'), '使用这个位置继续刚刚的查询')
   assert.equal(locationFallbackText('route_origin'), '使用沧州市的位置坐标作为出发点')
   assert.equal(locationFallbackText('nearby_center'), '使用沧州市的位置坐标继续刚才的周边查询')
   // purpose 缺失/未知时回落到路线起点句式

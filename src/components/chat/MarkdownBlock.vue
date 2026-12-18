@@ -1,7 +1,7 @@
 <!--
   Markdown 渲染组件
   - markdown-it 前端预解析为 HTML（npm 版 mp-html 不含 markdown 插件，故预解析后交由 mp-html 渲染）
-  - 禁用内联 HTML（html: false），不执行脚本
+  - 解析器配置（禁用内联 HTML、CJK 粗体兼容插件、表格滚动容器）统一在 utils/markdown.js
   - 流式期间节流重解析，避免每个增量都整篇重建
 -->
 <template>
@@ -12,8 +12,8 @@
 
 <script setup>
 import { ref, watch, onBeforeUnmount } from 'vue'
-import MarkdownIt from 'markdown-it'
 import mpHtml from 'mp-html/dist/uni-app/components/mp-html/mp-html.vue'
+import { createMarkdown } from '../../utils/markdown.js'
 import { fsPx } from '../../utils/fontScale.js'
 
 const props = defineProps({
@@ -21,22 +21,11 @@ const props = defineProps({
 	content: { type: String, default: '' }
 })
 
-/** markdown-it 实例：禁用内联 HTML，防注入 */
-const md = new MarkdownIt({
-	html: false,
-	linkify: true,
-	breaks: true
-})
+/** markdown-it 实例（配置见 utils/markdown.js） */
+const md = createMarkdown()
 
 /** 解析节流窗口(ms) */
 const PARSE_THROTTLE = 60
-
-/** 表格外包一层滚动容器：宽表格单独横向滚动，不影响文本换行与窄表格撑满行为；
- *  markdown-it v15 块级标签默认无规则，用 renderToken 输出原生 <table> 标签 */
-md.renderer.rules.table_open = (tokens, idx, options, env, self) =>
-	`<div class="md-table-wrap">` + self.renderToken(tokens, idx, options)
-md.renderer.rules.table_close = (tokens, idx, options, env, self) =>
-	self.renderToken(tokens, idx, options) + `</div>`
 
 const renderedHtml = ref(md.render(props.content || ''))
 let lastParseAt = Date.now()
