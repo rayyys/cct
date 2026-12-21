@@ -439,10 +439,11 @@ defineExpose({ scrollToBottom })
 	position: relative;
 	z-index: 1;
 	display: flex;
-	/* center：单行时 textarea 垂直居中；发送按钮单独 flex-end 锚底部 */
-	align-items: center;
+	/* Ask 模式（参考图二）：发送锁定右下角（flex-end），多行时不再随文字块居中而“错位”；
+	   min-height 取发送按钮高（60rpx），使单行文字与按钮同轴居中 */
+	align-items: flex-end;
 	gap: 14rpx;
-	min-height: 80rpx;
+	min-height: 60rpx;
 	/* 上下与右侧留白放宽（左侧保持 26rpx 不靠文字太边）；.input-shell 为 content-box，
 	   实际高度 = min-height + 上下 padding + 边框 */
 	padding: 16rpx 20rpx 16rpx 26rpx;
@@ -459,15 +460,39 @@ defineExpose({ scrollToBottom })
 .chat-input {
 	flex: 1;
 	min-width: 0;
-	/* min-height 取一行 line-height（44rpx）：auto-height 空态本就是一行高，
-	   文字填满 textarea 后由 .input-shell 的 align-items:center 整体垂直居中，
-	   不再出现“文字顶格 + 底部留白”的偏上问题 */
+	/* 单行居中、多行靠顶：textarea 居中（center）使空态/单行与发送按钮同轴；
+	   输入多行时 auto-height 向下生长填满容器，视觉上自然回到顶部对齐，
+	   发送按钮始终锚右下角，不会再压在文字中间 */
+	align-self: center;
 	min-height: 44rpx;
 	max-height: 280rpx;
 	background: transparent;
 	font-size: var(--fs-body, 32rpx);
 	color: #000000;
 	line-height: 44rpx;
+}
+
+/* auto-height 会把内层 wrapper 的 inline 高度撑到内容全高（无视 .chat-input 的 max-height），
+   导致超长文本溢出胶囊。这里给 wrapper 补 max-height 封顶；
+   内层真 textarea 被 uni 的 auto-height JS 写了行内 overflow-y:hidden，必须用
+   !important 覆盖才能出竖向滚动条。类名选择器不会被编译期转成 uni-textarea，:deep 能命中。 */
+:deep(.uni-textarea-wrapper) {
+	max-height: 280rpx;
+}
+:deep(.uni-textarea-textarea) {
+	overflow-y: auto !important;
+}
+/* 自定义细竖向滚动条：Chromium 默认是悬浮式（不滚动就隐藏），
+   显式定义 ::-webkit-scrollbar 才会强制常驻可见，与参考图一致 */
+:deep(.uni-textarea-textarea::-webkit-scrollbar) {
+	width: 10rpx;
+}
+:deep(.uni-textarea-textarea::-webkit-scrollbar-track) {
+	background: transparent;
+}
+:deep(.uni-textarea-textarea::-webkit-scrollbar-thumb) {
+	background: #C6CBD4;
+	border-radius: 5rpx;
 }
 
 .input-placeholder {
