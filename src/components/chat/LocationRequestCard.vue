@@ -6,9 +6,11 @@
                           └──→ failed（主按钮永久置灰，不允许重复点击，emit failed 通知外层）
                                → 降级快捷胶囊由 MessageItem 渲染在回答卡片外侧下方，
                                  点击时回调本组件 submitFallback()，显式点击后才降级提交
-  - 主链路：HTTPS 安全上下文优先走 locateWithAmap（高德 AMap.Geolocation，可拿精确定位），
-    失败或 HTTP 非安全上下文回落 locateByAmapIp（v3/ip，城市级坐标，误差 5～30 km）；
-    两者都失败（无网/key 失效/额度用尽）时才落到降级分支，携带沧州默认坐标（见 defaultLocation）
+  - 主链路：进站点时已向用户申请过定位权限（见 pages/chat/index.vue 的 bootstrapLocation），
+    这里点击只是调 refreshLocation() 强制补采一次新坐标（绕过缓存，capturedAt 为新的采集时刻），
+    通常不再弹框，所以比旧版“点下去才开始定位”快很多；
+    采集链内部为浏览器定位 → 高德 IP 定位（城市级），两者都失败（无网/key 失效/额度用尽）
+    才落到降级分支，携带沧州默认坐标（见 defaultLocation）
     保证用户至少能完成一次提交；消息原文写明「沧州市」，对用户与 Agent 都透明
 -->
 <template>
@@ -35,7 +37,7 @@
 import { ref, computed } from 'vue'
 import { LocationFilled } from '@element-plus/icons-vue'
 import { locationReplyText, locationFallbackText } from '../../services/chatStore.js'
-import { locateByAmapIp, locateWithAmap } from '../../utils/amap.js'
+import { refreshLocation } from '../../services/userLocation.js'
 
 const props = defineProps({
 	/** location_request 内容块 */
@@ -69,8 +71,9 @@ const submittedText = computed(() => {
 // 降级胶囊渲染在卡片外部（MessageItem），文案与提交动作从这里取/回调
 defineExpose({ fallbackText, submitFallback })
 
-/** 降级用沧州默认坐标（便于演示周边查询/导航）；
- *  协议要求 capturedAt 必填且带时区，用点击降级按钮的实际时刻生成 */
+// 降级用沧州默认坐标（便于演示周边查询/导航）；
+// 协议要求 capturedAt 必填且带时区，用点击降级按钮的实际时刻生成；
+// 这份假坐标只随本条消息提交，不写回 userLocation 缓存，以免后续轮次把它当真实位置
 function defaultLocation() {
 	return {
 		longitude: 116.858,
@@ -84,17 +87,15 @@ async function onLocate() {
 	if (primaryDisabled.value) return
 	phase.value = 'locating'
 	try {
-		// 主链路：HTTPS 安全上下文优先高德精确定位，失败或 HTTP 环境回落 IP 定位；
+		// 后端下发定位请求就是嫌现有坐标旧，这里必须强制重采而不是复用缓存；
 		// approximate/city/province 等多余字段由 useChatSession.send 按协议裁回 4 个必填字段
-		const loc = window.isSecureContext
-			? await locateWithAmap().catch(() => locateByAmapIp())
-			: await locateByAmapIp()
+		const loc = await refreshLocation()
 		usedFallback.value = false
 		detectedCity.value = loc.city || ''
 		phase.value = 'submitted'
 		emit('submit', locationReplyText(props.block.purpose), loc)
 	} catch (e) {
-		// IP 定位失败即锁死主按钮（不允许重复点击），通知外层在卡片外展示降级胶囊
+		// 采集失败即锁死主按钮（不允许重复点击），通知外层在卡片外展示降级胶囊
 		phase.value = 'failed'
 		emit('failed', props.block)
 	}

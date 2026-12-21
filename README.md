@@ -10,7 +10,10 @@
 - 展示工具进度与上下文压缩过程；`run.finished` 结束加载；失败 / 取消 / 中断时保留已有内容
 - 运行中「停止」调用取消接口（仅断开 SSE 不会取消后端运行）
 - 终态提示样式：失败 / 超时 / 中断用浅红底块（`#FFECE8`）+「重试」按钮；取消是用户主动行为、不按异常处理，在回复卡片内显示为小灰点 + 灰字的一行，文案「已取消本次回答」（只改 `MessageItem.vue` 的 `endTip`，`chatStore.runStatusLabel` 仍返回「已取消」供进度行共用）；卡片本身照常铺底，不再做 bare 去底处理
-- `location_request` 卡片：用户主动点击后随下一条普通消息提交 `location`；当前提交写死的沧州市区默认坐标（HTTP 非安全上下文下浏览器定位不可用，详见下文「已知边界」），`utils/amap.js` 里保留了高德定位实现待 HTTPS 后接回
+- 定位链路（`services/userLocation.js` 单例，采集实现由 `utils/amap.js` 注入）：进站点先查本地缓存，只在这台设备本地完全没有位置记录（第一次使用，或浏览器数据被清）时才弹一张自绘引导卡片 `LocationPromptDialog.vue` 征求同意（浏览器原生授权框只在系统权限为 `prompt` 时出现且不可唤起，这一步可见的申请只能由应用自己做）；用户点「使用我的位置」后才真正采集。本会话首轮消息自动携带该 `location`，之后是否要新定位交后端按 `capturedAt` 判断
+- 位置存储分两层：**结果持久在 `localStorage['cct_user_location']`**（后端自己记着上次坐标，前端只留当次会话会造成「页面说未采集、后端照样回答我在哪」的信息错位），**授权意愿在 `sessionStorage['cct_user_location_consent']`**（`prompted` / `declined`，只活当次浏览会话，误点一次「取消」不永久生效）；复用窗口：精确定位 5 分钟、IP 城市级 10 分钟——未超窗重开网站直接静默复用，超窗只静默重采一次，两种情况都不弹层
+- 顶栏定位胶囊（`ChatMobile.vue` / `ChatDesktop.vue` 内的 `.loc-tag`）：文案统一为「获取定位」（PC 与手机端同文案，不再加「定位·」前缀），采集进行中显示「定位中…」；定位状态改由颜色区分（`online` 精确 / `coarse` 城市级 / `offline` 未授权或失败 / `idle` 未采集），点击不直接重采而是弹同一张引导卡（重定位模式），确认后才走 `maximumAge=0` 的强制重采；采集失败时引导层不关闭，在层内给出开启定位权限的指引；引导层主按钮采集在途同样进 loading（文案「定位中…」+ 转圈）
+- `location_request` 卡片：用户主动点击后先强制重采（浏览器定位 → 高德 IP 定位），仍拿不到才随下一条普通消息提交沧州市区默认坐标（`LocationRequestCard.vue` 的 `defaultLocation`，仅随该条消息提交、不写回缓存）
 - `map_navigation` 卡片：加载高德 JS SDK 做驾车规划并沿道路绘制，显示前端本次规划的距离与耗时（标注预估）；坐标系非 GCJ-02 时先真实转换
 - 导航卡片指标区：起终点行右侧的 `.metrics` 无背景色、无内边距，靠 `align-self: flex-end` 贴行右下；内部上下两行且右缘对齐——上行预估时间（24rpx）带「预估」小字、下行公里数（32rpx 加粗）
 - 同一会话上一轮未结束时禁止重复提交；会话 404 时自动清理并新建
@@ -117,7 +120,8 @@ src/
     ChatDesktop.vue               PC 端模板（>= 1024px，浏览器整页滚动 + 内容列限宽居中）
     MessageItem.vue               消息容器（用户气泡 / 助手内容块 / 过程提示 / 终态提示）
     MarkdownBlock.vue             Markdown 渲染（禁用内联 HTML）
-    LocationRequestCard.vue       定位请求卡片
+    LocationRequestCard.vue       定位请求卡片（后端下发 location_request 时）
+    LocationPromptDialog.vue      自绘定位授权引导层（仅本地无位置记录时首次申请 + 点胶囊重定位）
     NavigationMapCard.vue         路线导航卡片（高德 SDK）
   components/common/
     AgentMark.vue                 品牌标识（内联 svg，颜色由 currentColor 决定）
@@ -125,9 +129,10 @@ src/
   services/
     api.js                        接口层（Bearer 鉴权、统一错误）
     chatStore.js                  纯状态机：事件应用、历史重建（可单测）
+    userLocation.js               位置缓存与授权意愿状态机（纯函数工厂，可单测）
   utils/
     sseParser.js                  SSE 分帧解析（可单测）
-    amap.js                       高德 SDK 懒加载、驾车规划（定位实现待 HTTPS 后启用）
+    amap.js                       高德 SDK 懒加载、驾车规划、定位采集（浏览器定位 → IP 兜底）
     mapLauncher.js                跳转高德外部路线规划页（URI API）
     coordTransform.js             WGS-84 → GCJ-02
     apiBase.js                    后端地址归一化（兼容文档 {API_BASE} 与本项目含 /api 的两种写法）
@@ -138,7 +143,8 @@ scripts/smoke.mjs                 端到端协议冒烟脚本
 
 ## 已知边界
 
-- 定位依赖浏览器能力，仅 H5 端可用，且要求安全上下文（HTTPS 或 localhost）；当前部署在 HTTP + IP 上，浏览器会硬拒精确定位、高德 IP 降级也拿不到结果，因此定位卡片改为提交写死的沧州市区默认坐标（`LocationRequestCard.vue` 的 `defaultLocation`）。上 HTTPS 后把卡片的 `onLocate` 换回 `utils/amap.js` 的 `locateWithAmap()` 即可恢复真实定位
+- 定位依赖浏览器能力，仅 H5 端可用，且要求安全上下文（HTTPS 或 localhost）：`locateByBrowser` 检测到 `isSecureContext === false` 会直接 reject、立刻回落高德 IP 定位（城市级），不白等一个 timeout；HTTP + IP 部署时两条链路都可能拿不到结果，此时才由定位卡片提交沧州市区默认坐标（`LocationRequestCard.vue` 的 `defaultLocation`）
+- 自绘引导层不模仿浏览器原生授权框（样式与文案都是应用自己的），它只能保证「用户看得到一次明确的位置申请」；系统权限为 `granted` / `denied` 时原生框不会出现，前端没有 API 能撤销站点权限
 - 地图依赖高德 JS API Key，Key 绑定了域名/IP 白名单，新入口要去高德开放平台补登记
 - Element Plus 仅用于图标（`el-icon` + `@element-plus/icons-vue`），属纯 DOM 组件，只适用于 H5 端；若后续需要更多组件，建议改 `unplugin-vue-components` 按需引入而不是根入口导入
 - 高德安全密钥目前通过 `.env.local` 注入前端，仅用于联调；正式环境应改为服务端代理

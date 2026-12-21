@@ -150,6 +150,29 @@ test('buildFromHistory：重建用户输入、完整块与活动，并返回活�
   assert.equal(state.lastEventId, 205, '从快照游标续传，而不是从 0 重放')
 })
 
+test('buildFromHistory：历史里带过 location 就置位 locationAttached，避免刷新后重复首轮携带', () => {
+  const state = createState()
+  assert.equal(state.locationAttached, false, '新建会话默认未提交过定位')
+
+  buildFromHistory(state, {
+    items: [{
+      run: { id: 'run-1', status: 'succeeded' },
+      user_input: {
+        message: '附近的充电站',
+        location: { longitude: 116.858, latitude: 38.303, coordinateSystem: 'GCJ-02', capturedAt: '2026-12-21T10:00:00+08:00' }
+      },
+      timeline: []
+    }]
+  })
+  assert.equal(state.locationAttached, true)
+
+  // 重建会重置：下一份历史一轮都没带定位时回到 false
+  buildFromHistory(state, {
+    items: [{ run: { id: 'run-2', status: 'succeeded' }, user_input: { message: '你好', location: null }, timeline: [] }]
+  })
+  assert.equal(state.locationAttached, false)
+})
+
 test('applyRunFinal 同步运行与消息的终态', () => {
   const state = createState()
   startRun(state, RUN, '你好')

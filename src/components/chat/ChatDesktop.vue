@@ -1,7 +1,7 @@
 <!--
   PC 端对话模板（视口 >= 1024px）
   - 竖向滚动交予浏览器本身：页面不设固定高度、消息区不用 scroll-view，整页随文档高度伸展
-  - 顶栏通栏固定：发起新会话贴视口左上角，连接状态贴视口右上角（不显示标题）
+  - 顶栏通栏固定：发起新会话贴视口左上角，连接状态与定位状态两颗胶囊贴视口右上角（不显示标题）
   - 内容列（欢迎态 / 消息流）限宽 750px 居中，两侧留白；输入胶囊固定在视口底部、与内容列同宽居中
   会话状态与交互由 pages/chat/index.vue 通过 props / emits 驱动，本文件只负责模板与样式
 -->
@@ -13,9 +13,16 @@
 				<view class="new-session-btn" :class="{ disabled: resetting }" @click="emit('new-session')">
 					<text class="new-session-text">{{ resetting ? '创建中…' : '发起新会话' }}</text>
 				</view>
-				<view class="conn-tag" :class="connClass" @click="emit('reconnect')">
-					<view class="conn-dot"></view>
-					<text class="conn-text">{{ connText }}</text>
+				<view class="top-right">
+					<view class="conn-tag" :class="connClass" @click="emit('reconnect')">
+						<view class="conn-dot"></view>
+						<text class="conn-text">{{ connText }}</text>
+					</view>
+					<!-- 定位状态：采没采到、精确还是城市级原本在页面上一个字都没有，现在摊到顶栏，点一下手动重采 -->
+					<view class="loc-tag" :class="locClass" @click="emit('loc-refresh')">
+						<view class="loc-dot"></view>
+						<text class="loc-text">{{ locText }}</text>
+					</view>
 				</view>
 			</view>
 		</view>
@@ -99,10 +106,12 @@ const props = defineProps({
 	resetting: { type: Boolean, default: false },
 	connText: { type: String, default: '' },
 	connClass: { type: String, default: '' },
+	locText: { type: String, default: '' },
+	locClass: { type: String, default: '' },
 	demoCards: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['new-session', 'reconnect', 'send', 'send-text', 'location-submit', 'retry', 'stop'])
+const emit = defineEmits(['new-session', 'reconnect', 'loc-refresh', 'send', 'send-text', 'location-submit', 'retry', 'stop'])
 
 /** 输入框文本：与父页面双向绑定 */
 const inputText = defineModel('inputText', { type: String, default: '' })
@@ -183,6 +192,13 @@ defineExpose({ scrollToBottom })
 	color: #4E5969;
 }
 
+/* 右侧两颗胶囊（连接状态 + 定位状态）抱团，保证顶栏仍是「左一右一」两端对齐 */
+.top-right {
+	display: flex;
+	align-items: center;
+	gap: 20rpx;
+}
+
 .conn-tag {
 	display: flex;
 	align-items: center;
@@ -226,6 +242,47 @@ defineExpose({ scrollToBottom })
 .conn-text {
 	font-size: var(--fs-body, 32rpx);
 	color: #4E5969;
+}
+
+/* 定位胶囊：与连接状态同规格，只多一个「城市级」的橙色档 */
+.loc-tag {
+	display: flex;
+	align-items: center;
+	gap: 10rpx;
+	padding: 12rpx 28rpx;
+	border-radius: 34rpx;
+	background: #ffffff;
+	border: 4rpx solid #E3E6EA;
+}
+
+.loc-dot {
+	width: 16rpx;
+	height: 16rpx;
+	border-radius: 50%;
+	background: #A8AEB8;
+}
+
+.loc-tag.online .loc-dot {
+	background: #00B42A;
+}
+
+.loc-tag.coarse .loc-dot {
+	background: #FF7D00;
+}
+
+.loc-tag.busy .loc-dot {
+	background: #4C6FFF;
+	animation: dot-blink 1s infinite ease-in-out;
+}
+
+.loc-tag.offline .loc-dot {
+	background: #F53F3F;
+}
+
+.loc-text {
+	font-size: var(--fs-body, 32rpx);
+	color: #4E5969;
+	white-space: nowrap;
 }
 
 /* 内容列：限宽 750px 居中，两侧留白；顶部让出固定顶栏高度（上留白 12px + 胶囊 40px = 52px） */

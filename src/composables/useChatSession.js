@@ -5,6 +5,7 @@
  *   init()          读本地 session_id → 查会话 → 读历史重建消息 → 对活动运行续订 SSE
  *                   会话 404 时清理失效会话并新建
  *   send()          提交消息（202）→ 插入用户气泡与助手占位 → 订阅 SSE
+ *                   本会话首轮未带过定位时，自动附上 userLocation 缓存的采集结果
  *   cancel()        调用取消接口（仅断开 SSE 不会取消后端运行）
  *   subscribe 循环  收到 run.finished 关闭连接；连接结束但无结束事件时先查运行详情，
  *                   仍是活动状态则带原游标退避重连
@@ -17,6 +18,7 @@ import {
 import {
   createState, isFinalStatus, startRun, buildFromHistory, applyEvent, applyRunFinal
 } from '../services/chatStore.js'
+import { ensureLocation } from '../services/userLocation.js'
 import { createSseParser } from '../utils/sseParser.js'
 
 const STORAGE_KEY = 'cct_session_id'
@@ -223,6 +225,8 @@ export function useChatSession() {
     state.runStatus = 'idle'
     state.error = null
     state.lastEventId = 0
+    // 新会话的后端上下文是空的，需要重新在首轮携带一次定位
+    state.locationAttached = false
     ready.value = true
     loading.value = false
     return session.id
@@ -234,6 +238,7 @@ export function useChatSession() {
    * 提交一条消息
    * @param {string} text
    * @param {{longitude:number, latitude:number, coordinateSystem:string, capturedAt:string}} [location]
+   *   不传时，本会话尚未提交过定位则自动取进站点采集的缓存（缓存不可用时有界等一次补采）
    * @returns {Promise<boolean>} 是否已创建运行
    */
   async function send(text, location) {
@@ -251,6 +256,11 @@ export function useChatSession() {
       const ok = await init()
       if (!ok) return false
     }
+
+    // 首轮自动携带定位：取进站点时采集好的缓存；缓存不可用（进站点超时/失败、或用户当时
+    // 没处理授权框）则最多再等 ENSURE_WAIT_MS 补采一次；拿不到就不带，也不置位，下一轮
+    // 再带，后端需要时会下发定位卡
+    if (!location && !state.locationAttached) location = (await ensureLocation()) || null
 
     // 用户输入气泡由前端提交时展示，SSE 不会再返回一份用户消息
     const pending = { id: `user-pending-${Date.now()}`, role: 'user', text, location: location || null }
@@ -271,6 +281,7 @@ export function useChatSession() {
       const run = await postMessage(state.sessionId, payload)
       const idx = state.messages.indexOf(pending)
       if (idx !== -1) state.messages.splice(idx, 1)
+      // locationAttached 由 startRun 在运行确实创建后才置位：发送失败时下一轮仍会自动重试携带
       startRun(state, run, text, location)
       subscribe(run.id)
       return true

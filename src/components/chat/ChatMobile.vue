@@ -13,10 +13,17 @@
 				<view class="new-session-btn" :class="{ disabled: resetting }" @click="emit('new-session')">
 					<text class="new-session-text">{{ resetting ? '创建中…' : '发起新会话' }}</text>
 				</view>
-				<text class="top-title">沧充停助手</text>
-				<view class="conn-tag" :class="connClass" @click="emit('reconnect')">
-					<view class="conn-dot"></view>
-					<text class="conn-text">{{ connText }}</text>
+				<text class="top-title"></text>
+				<view class="top-right">
+					<view class="conn-tag" :class="connClass" @click="emit('reconnect')">
+						<view class="conn-dot"></view>
+						<text class="conn-text">{{ connText }}</text>
+					</view>
+					<!-- 定位状态：采没采到、精确还是城市级原本在页面上一个字都没有，现在摊到顶栏，点一下手动重采 -->
+					<view class="loc-tag" :class="locClass" @click="emit('loc-refresh')">
+						<view class="loc-dot"></view>
+						<text class="loc-text">{{ locText }}</text>
+					</view>
 				</view>
 			</view>
 		</view>
@@ -104,10 +111,12 @@ const props = defineProps({
 	resetting: { type: Boolean, default: false },
 	connText: { type: String, default: '' },
 	connClass: { type: String, default: '' },
+	locText: { type: String, default: '' },
+	locClass: { type: String, default: '' },
 	demoCards: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['new-session', 'reconnect', 'send', 'send-text', 'location-submit', 'retry', 'stop'])
+const emit = defineEmits(['new-session', 'reconnect', 'loc-refresh', 'send', 'send-text', 'location-submit', 'retry', 'stop'])
 
 /** 输入框文本：与父页面双向绑定 */
 const inputText = defineModel('inputText', { type: String, default: '' })
@@ -163,9 +172,10 @@ defineExpose({ scrollToBottom })
 
 .top-bar-inner {
 	height: 100rpx;
-	/* 三列网格：两侧各占 1fr，标题才能真居中，不会被左右宽度差推偏 */
+	/* 三列网格：两侧各占 1fr，标题才能真居中，不会被左右宽度差推偏；
+	   中间列用 minmax(0, auto)，窄屏下标题可被压缩而不是把右侧胶囊挤到换行 */
 	display: grid;
-	grid-template-columns: 1fr auto 1fr;
+	grid-template-columns: 1fr minmax(0, auto) 1fr;
 	align-items: center;
 	padding: 0 28rpx;
 }
@@ -202,12 +212,25 @@ defineExpose({ scrollToBottom })
 	font-weight: 600;
 	color: #1D2129;
 	white-space: nowrap;
+	/* 极窄屏下让位给两颗胶囊，宁可标题省略号也不能把胶囊挤成两行 */
+	display: block;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
-.conn-tag {
+/* 右侧两颗胶囊（连接状态 + 定位状态）抱团：标题仍靠三列网格居中，不受两颗宽度差影响 */
+.top-right {
 	justify-self: end;
 	display: flex;
 	align-items: center;
+	gap: 12rpx;
+}
+
+.conn-tag {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
 	gap: 8rpx;
 	padding: 8rpx 20rpx;
 	border-radius: 28rpx;
@@ -248,6 +271,48 @@ defineExpose({ scrollToBottom })
 .conn-text {
 	font-size: var(--fs-aux, 24rpx);
 	color: #4E5969;
+}
+
+/* 定位胶囊：与连接状态同规格，只多一个「城市级」的橙色档 */
+.loc-tag {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+	gap: 8rpx;
+	padding: 8rpx 20rpx;
+	border-radius: 28rpx;
+	background: #ffffff;
+	border: 2rpx solid #E3E6EA;
+}
+
+.loc-dot {
+	width: 12rpx;
+	height: 12rpx;
+	border-radius: 50%;
+	background: #A8AEB8;
+}
+
+.loc-tag.online .loc-dot {
+	background: #00B42A;
+}
+
+.loc-tag.coarse .loc-dot {
+	background: #FF7D00;
+}
+
+.loc-tag.busy .loc-dot {
+	background: #4C6FFF;
+	animation: dot-blink 1s infinite ease-in-out;
+}
+
+.loc-tag.offline .loc-dot {
+	background: #F53F3F;
+}
+
+.loc-text {
+	font-size: var(--fs-aux, 24rpx);
+	color: #4E5969;
+	white-space: nowrap;
 }
 
 /* 消息流：flex 子项占满剩余高度，height:0 保证 scroll-view 正确收缩 */

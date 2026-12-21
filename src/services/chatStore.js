@@ -9,6 +9,7 @@
  *     runStatus,      // idle | queued | running | cancelling | succeeded | failed | timed_out | cancelled | interrupted
  *     error,          // run.finished 的 error 对象 {code, message}
  *     lastEventId,    // 当前活动运行的 SSE 游标，每轮独立、从 0 开始
+ *     locationAttached, // 本会话是否已提交过定位（控制首轮自动携带）
  *     messages: [
  *       { id, role: 'user', text, location }
  *       { id, role: 'assistant', runId, status, error, blocks: [...], activities: {call_id: {...}} }
@@ -32,6 +33,8 @@ export function createState() {
     runStatus: 'idle',
     error: null,
     lastEventId: 0,
+    /** 本会话是否已向后端提交过定位；未提交时首轮消息自动携带缓存位置 */
+    locationAttached: false,
     messages: []
   }
 }
@@ -70,6 +73,8 @@ export function startRun(state, run, userText, userLocation) {
   state.activeRunId = runId
   state.runStatus = run.status || 'queued'
   state.error = run.error || null
+  // 运行已创建且本轮确实带了定位 → 本会话不再重复「首轮自动携带」
+  if (userLocation) state.locationAttached = true
   state.lastEventId = 0
   return findAssistantMessage(state, runId)
 }
@@ -178,6 +183,8 @@ export function buildFromHistory(state, history) {
   state.runStatus = 'idle'
   state.error = null
   state.lastEventId = 0
+  // 重建过程中按历史实际提交情况置位：只要有一轮带过 location 就不再重复「首轮携带」
+  state.locationAttached = false
 
   const activeRuns = []
 
@@ -194,6 +201,7 @@ export function buildFromHistory(state, history) {
         text: item.user_input.message,
         location: item.user_input.location || null
       })
+      if (item.user_input.location) state.locationAttached = true
     }
 
     const msg = createAssistantMessage(runId)
