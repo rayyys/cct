@@ -67,14 +67,17 @@
 		<!-- 底部输入区：固定在视口底部，与内容列同宽居中；自身不拦截两侧点击 -->
 		<view class="pc-input-bar">
 			<view class="input-shell">
-				<input
+				<!-- 输入框：多行 textarea，Enter 发送 / Shift+Enter 换行 -->
+				<textarea
+					ref="inputElRef"
 					v-model="inputText"
 					class="chat-input"
 					:disabled="!ready"
-					confirm-type="send"
+					:maxlength="-1"
+					:auto-height="true"
+					:show-confirm-bar="false"
 					placeholder="请在此处输入问题"
 					placeholder-class="input-placeholder"
-					@confirm="emit('send')"
 				/>
 				<view
 					v-if="active"
@@ -93,7 +96,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted } from 'vue'
+import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { LocationFilled, Top } from '@element-plus/icons-vue'
 import MessageItem from './MessageItem.vue'
 import AgentMark from '../common/AgentMark.vue'
@@ -134,8 +137,28 @@ function scrollToBottom() {
 	})
 }
 
+const inputElRef = ref(null)
+let _textareaDom = null
+
+/** PC 端：Enter 发送，Shift+Enter 换行（大厂通用键盘约定） */
+function onInputKeydown(e) {
+	if (e.key === 'Enter' && !e.shiftKey) {
+		e.preventDefault()
+		emit('send')
+	}
+}
+
 onMounted(() => {
 	if (props.state.messages.length) scrollToBottom()
+	nextTick(() => {
+		_textareaDom = inputElRef.value?.$el?.querySelector?.('textarea') || null
+		if (_textareaDom) _textareaDom.addEventListener('keydown', onInputKeydown)
+	})
+})
+
+onBeforeUnmount(() => {
+	if (_textareaDom) _textareaDom.removeEventListener('keydown', onInputKeydown)
+	_textareaDom = null
 })
 
 defineExpose({ scrollToBottom })
@@ -404,6 +427,7 @@ defineExpose({ scrollToBottom })
 	position: relative;
 	z-index: 1;
 	display: flex;
+	/* center：单行时 textarea 垂直居中；发送按钮单独 flex-end 锚底部 */
 	align-items: center;
 	gap: 14rpx;
 	min-height: 80rpx;
@@ -423,10 +447,15 @@ defineExpose({ scrollToBottom })
 .chat-input {
 	flex: 1;
 	min-width: 0;
-	height: 60rpx;
+	/* min-height 取一行 line-height（44rpx）：auto-height 空态本就是一行高，
+	   文字填满 textarea 后由 .input-shell 的 align-items:center 整体垂直居中，
+	   不再出现“文字顶格 + 底部留白”的偏上问题 */
+	min-height: 44rpx;
+	max-height: 280rpx;
 	background: transparent;
 	font-size: var(--fs-body, 32rpx);
 	color: #000000;
+	line-height: 44rpx;
 }
 
 .input-placeholder {

@@ -72,10 +72,13 @@
 		<!-- 底部输入区：圆角容器把输入框与发送按钮包成一行 -->
 		<view class="input-bar">
 			<view class="input-shell">
-				<input
+				<textarea
 					v-model="inputText"
 					class="chat-input"
 					:disabled="!ready"
+					:maxlength="-1"
+					:auto-height="true"
+					:show-confirm-bar="false"
 					confirm-type="send"
 					placeholder="请在此处输入问题"
 					placeholder-class="input-placeholder"
@@ -436,6 +439,7 @@ defineExpose({ scrollToBottom })
 	position: relative;
 	z-index: 1;
 	display: flex;
+	/* center：单行时 textarea 垂直居中；发送按钮单独 flex-end 锚底部 */
 	align-items: center;
 	gap: 14rpx;
 	min-height: 80rpx;
@@ -455,10 +459,15 @@ defineExpose({ scrollToBottom })
 .chat-input {
 	flex: 1;
 	min-width: 0;
-	height: 60rpx;
+	/* min-height 取一行 line-height（44rpx）：auto-height 空态本就是一行高，
+	   文字填满 textarea 后由 .input-shell 的 align-items:center 整体垂直居中，
+	   不再出现“文字顶格 + 底部留白”的偏上问题 */
+	min-height: 44rpx;
+	max-height: 280rpx;
 	background: transparent;
 	font-size: var(--fs-body, 32rpx);
 	color: #000000;
+	line-height: 44rpx;
 }
 
 .input-placeholder {
