@@ -10,9 +10,9 @@
     "title": "沧充停助手",
     "router": {
       "mode": "hash",
-      /* base：站点部署在根路径就用 /；与别的项目共用一个 server 的子路径（本项目实际部署在 http://host/cctpa/）必须写成该子路径，
-         并同步把 .env.local 的 VITE_API_BASE 改为 /cctpa/api（构建时会校验） */
-      "base": "/cctpa/"
+      /* base：站点部署在根路径就用 /；与别的项目共用一个 server 的子路径（本项目实际部署在 https://host/cct/）必须写成该子路径，
+         并同步把 .env.local 的 VITE_API_BASE 改为 /cct/api、src/utils/amap.js 的 /cct/amap 与 vite.config.js 的代理前缀（构建时会校验 base 与 API 前缀） */
+      "base": "/cct/"
     }
   },
   "uniStatistics": {

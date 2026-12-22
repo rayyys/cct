@@ -190,6 +190,11 @@ onBeforeUnmount(() => {
 
 .map-wrap {
 	position: relative;
+	/* 自成层叠上下文，把高德 SDK 内部的高 z-index（logo/版权文字约 160）封在卡片内：
+	   否则它会跳出地图容器参与根层叠，盖到固定输入胶囊（PC 端 .pc-input-bar z-index:10）之上。
+	   手机端靠 .chat-scroll(z-index:0) 兜底，但 PC 端 .pc-content 未建层叠上下文，
+	   故在卡片自身收口，两端都稳（z-index:0 仍低于输入区，卡片内相对层级不变）。 */
+	z-index: 0;
 	width: 100%;
 	height: 360rpx;
 	background: #E9EEF5;

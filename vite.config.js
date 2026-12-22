@@ -75,12 +75,12 @@ export default defineConfig(({ mode }) => {
               }
             }
           : {}),
-        // 高德 Web 服务代理（与 nginx 的 /cctpa/amap/ 对应，开发期同样走代理避免 IPv6）
-        '/cctpa/amap/': {
+        // 高德 Web 服务代理（与 nginx 的 /cct/amap/ 对应，开发期同样走代理避免 IPv6）
+        '/cct/amap/': {
           target: 'https://restapi.amap.com',
           changeOrigin: true,
           secure: false,
-          rewrite: path => path.replace(/^\/cctpa\/amap/, '')
+          rewrite: path => path.replace(/^\/cct\/amap/, '')
         }
       }
     },
