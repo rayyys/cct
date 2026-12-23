@@ -6,6 +6,10 @@
   "scripts": {
     "dev:h5": "uni",
     "build:h5": "uni build --outDir dist",
+    "dev:b": "node scripts/set-base.mjs b && uni --mode b",
+    "dev:c": "node scripts/set-base.mjs c && uni --mode c",
+    "build:b": "node scripts/set-base.mjs b && uni build --mode b --outDir dist_b && node scripts/set-base.mjs reset",
+    "build:c": "node scripts/set-base.mjs c && uni build --mode c --outDir dist_c && node scripts/set-base.mjs reset",
     "test": "node --test tests/"
   },
   "dependencies": {

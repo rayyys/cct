@@ -34,7 +34,7 @@
 				<view class="welcome-icon">
 					<AgentMark class="welcome-mark" />
 				</view>
-				<view class="welcome-title">你好，我是沧充停助手</view>
+				<view class="welcome-title">你好，我是沧充停助手·{{ SIDE_LABEL }}</view>
 				<view class="welcome-desc">可以问我地点、搜索周边充电站，让我为你规划驾车路线</view>
 				<view class="demo-cards">
 					<view
@@ -100,6 +100,7 @@ import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { LocationFilled, Top } from '@element-plus/icons-vue'
 import MessageItem from './MessageItem.vue'
 import AgentMark from '../common/AgentMark.vue'
+import { SIDE_LABEL } from '../../utils/side.js'
 
 const props = defineProps({
 	/** 会话状态（chatStore 创建，父页面持有） */

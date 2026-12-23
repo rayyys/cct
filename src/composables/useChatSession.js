@@ -20,8 +20,9 @@ import {
 } from '../services/chatStore.js'
 import { ensureLocation } from '../services/userLocation.js'
 import { createSseParser } from '../utils/sseParser.js'
+import { sideKey } from '../utils/side.js'
 
-const STORAGE_KEY = 'cct_session_id'
+const STORAGE_KEY = sideKey('session_id')
 const MAX_MESSAGE_LENGTH = 32768
 const MAX_BACKOFF_MS = 10000
 

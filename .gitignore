@@ -8,6 +8,8 @@ yarn-error.log*
 node_modules
 .DS_Store
 dist
+dist_b
+dist_c
 unpackage
 .hbuilderx
 
@@ -15,6 +17,9 @@ unpackage
 *.local
 .env
 .env.*.local
+# B/C 双端构建配置：含真实 token，同样不入库，模板见 .env.example
+.env.b
+.env.c
 
 # Editor directories and files
 .idea

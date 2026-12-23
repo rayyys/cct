@@ -34,6 +34,9 @@ export default defineConfig(({ mode }) => {
   const apiBase = resolveApiBase({ origin: env.VITE_API_ORIGIN, base: env.VITE_API_BASE })
   const manifestBase = readManifestBase()
   const proxyRule = createProxyRule(apiBase)
+  // 高德 IP 代理前缀跟随「端」（与 src/utils/side.js 的 AMAP_PREFIX 保持一致）
+  const side = env.VITE_APP_SIDE === 'c' ? 'c' : 'b'
+  const amapPrefix = `/cct_${side}/amap`
 
   // 部署时一眼看出填成了哪种形式，避免把密钥文件里不含 /api 的 Base_url 原样填进去
   console.log(`[cct] 部署路径 = ${manifestBase}｜API_BASE =`, describeApiBase(apiBase))
@@ -75,12 +78,13 @@ export default defineConfig(({ mode }) => {
               }
             }
           : {}),
-        // 高德 Web 服务代理（与 nginx 的 /cct/amap/ 对应，开发期同样走代理避免 IPv6）
-        '/cct/amap/': {
+        // 高德 Web 服务代理（与 nginx 的 /cct_x/amap/ 对应，开发期同样走代理避免 IPv6）
+        [`${amapPrefix}/`]: {
           target: 'https://restapi.amap.com',
           changeOrigin: true,
           secure: false,
-          rewrite: path => path.replace(/^\/cct\/amap/, '')
+          // 剔掉端子路径前缀（/cct_b/amap）还原成 /v3/ip，与原 /cct/amap 行为一致
+          rewrite: path => path.slice(amapPrefix.length)
         }
       }
     },

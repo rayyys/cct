@@ -14,14 +14,15 @@
  * 状态机 status：idle（未开始）| locating（采集中）| ready（有可用位置）
  *                | denied（用户拒绝授权且 IP 兜底也失败）| failed（采集失败）
  */
+import { sideKey } from '../utils/side.js'
 
-export const LOCATION_STORAGE_KEY = 'cct_user_location'
+export const LOCATION_STORAGE_KEY = sideKey('user_location')
 /**
  * 授权意愿（已弹过引导层 / 本会话内说过「暂不」）单独存 sessionStorage。
  * 它不能跟位置一起持久：位置要跨会话复用（后端记着），但用户一次误点「暂不使用」
  * 不该永久生效，只在当次浏览会话内尊重，下次进站点还能重新申请。
  */
-export const CONSENT_STORAGE_KEY = 'cct_user_location_consent'
+export const CONSENT_STORAGE_KEY = sideKey('user_location_consent')
 
 /** 精确采集（浏览器定位）的前端复用窗口：决定「要不要弹引导层重新采」*/
 export const REUSE_WINDOW_PRECISE = 5 * 60 * 1000
@@ -101,10 +102,17 @@ export const defaultStorage = jsonStore(LOCATION_STORAGE_KEY,
 export const defaultConsentStorage = jsonStore(CONSENT_STORAGE_KEY,
   () => (typeof sessionStorage !== 'undefined' ? sessionStorage : null))
 
+/** 旧版（未分端）把位置存在 sessionStorage 的字面量键，改回持久存储 + 端前缀后一并清掉 */
+const LEGACY_LOCATION_KEY = 'cct_user_location'
+
 /** 上一版把位置存在 sessionStorage，改回持久存储后把它清掉，避免排查时读到过期旧值 */
 export function dropLegacyLocationRecord() {
   try {
-    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(LOCATION_STORAGE_KEY)
+    if (typeof sessionStorage !== 'undefined') {
+      // 旧无端前缀字面量 + 当前端 key，都从 sessionStorage 清一遍
+      sessionStorage.removeItem(LEGACY_LOCATION_KEY)
+      sessionStorage.removeItem(LOCATION_STORAGE_KEY)
+    }
   } catch (e) {
     // 清不了也不影响功能
   }
