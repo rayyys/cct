@@ -21,7 +21,7 @@
 		:conn-class="connClass"
 		:loc-text="locText"
 		:loc-class="locClass"
-		:demo-cards="demoCards"
+		:demo-cards="DEMO_CARDS"
 		@new-session="onNewSession"
 		@reconnect="onReconnect"
 		@loc-refresh="onRelocate"
@@ -43,7 +43,7 @@
 		:conn-class="connClass"
 		:loc-text="locText"
 		:loc-class="locClass"
-		:demo-cards="demoCards"
+		:demo-cards="DEMO_CARDS"
 		@new-session="onNewSession"
 		@reconnect="onReconnect"
 		@loc-refresh="onRelocate"
@@ -72,6 +72,7 @@ import ChatDesktop from '../../components/chat/ChatDesktop.vue'
 import LocationPromptDialog from '../../components/chat/LocationPromptDialog.vue'
 import { useChatSession } from '../../composables/useChatSession.js'
 import { captureLocation } from '../../utils/amap.js'
+import { DEMO_CARDS } from '../../utils/sideConfig.js'
 import {
 	initLocation, bootstrapLocation, subscribeLocation,
 	shouldPromptLocation, grantLocation, declineLocation
@@ -100,11 +101,6 @@ const inputText = ref('')
 const resetting = ref(false)
 /** 当前模板实例：只用于调用其暴露的 scrollToBottom（手机端与 PC 端滚动容器不同） */
 const viewRef = ref(null)
-
-/** 欢迎态示例提问：只保留项目最常用的一条（图标统一用 el-icon 渲染，不再走数据字段） */
-const demoCards = [
-	{ label: '查找附近的充电站', prompt: '查找附近的充电站' }
-]
 
 /** 顶部连接状态 */
 const connText = computed(() => {

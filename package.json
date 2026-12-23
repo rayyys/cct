@@ -10,6 +10,7 @@
     "dev:c": "node scripts/set-base.mjs c && uni --mode c",
     "build:b": "node scripts/set-base.mjs b && uni build --mode b --outDir dist_b && node scripts/set-base.mjs reset",
     "build:c": "node scripts/set-base.mjs c && uni build --mode c --outDir dist_c && node scripts/set-base.mjs reset",
+    "build:all": "npm run build:b && npm run build:c",
     "test": "node --test tests/"
   },
   "dependencies": {

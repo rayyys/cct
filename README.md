@@ -106,9 +106,18 @@ npm run dev:h5                      # http://localhost:5173（base 取自 manife
 
 ```powershell
 npm run test        # 单元测试：SSE 解析器、聊天状态机、坐标转换
-npm run build:h5    # 生产构建（uni build --outDir dist），产物直接落在 dist/（index.html + assets/）
+npm run build:h5    # 单入口 /cct/ 的生产构建（uni build --outDir dist），产物落在 dist/（index.html + assets/）
+npm run build:b     # B 端：base 切 /cct_b/ → 构建到 dist_b/ → base 复位
+npm run build:c     # C 端：同上，产出 dist_c/
+npm run build:all   # 两端连着打（改了共享代码时用这个，别只打一端）
 node scripts/smoke.mjs <API_BASE> <token> [消息]   # 可选：对真实后端跑一遍端到端协议冒烟
 ```
+
+> ⚠️ 双端构建的三个注意事项：
+>
+> 1. `dist_b/` 与 `dist_c/` 是两个独立目录，`build:b` 不会顺带重打 C 端。改到共享代码（`src/utils`、`src/services`、`src/composables`、两套聊天模板）必须两端都重打并分别上传，否则线上两端行为不一致。
+> 2. 不要并行跑 `build:b` 与 `build:c`：两者都会改写同一个 `src/manifest.json` 的 `h5.router.base`，必须串行（`build:all` 已保证顺序）。
+> 3. 三个命令内部用 `&&` 串联，`uni build` 中途失败时末尾的 `set-base.mjs reset` 不会执行，manifest 会残留 `/cct_b/` 或 `/cct_c/`；此时手动 `node scripts/set-base.mjs reset` 复位（自查：`git diff src/manifest.json` 应为空）。
 
 ## 目录结构
 
