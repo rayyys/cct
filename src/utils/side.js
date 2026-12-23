@@ -30,7 +30,7 @@ export const SIDE = detectSide()
 export const SIDE_PREFIX = `cct_${SIDE}`
 
 /** 欢迎语用的端标识文案 */
-export const SIDE_LABEL = SIDE === 'b' ? '商家版' : '用户版'
+export const SIDE_LABEL = SIDE === 'b' ? 'B端' : 'C端'
 
 /**
  * 生成按端隔离的存储 key。

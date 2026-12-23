@@ -24,7 +24,7 @@ test('不同逻辑键互不覆盖', () => {
 })
 
 test('B 端欢迎语标识与部署前缀', () => {
-  assert.equal(SIDE_LABEL, '商家版')
+  assert.equal(SIDE_LABEL, 'B端')
   assert.equal(DEPLOY_BASE, '/cct_b/')
   assert.equal(AMAP_PREFIX, '/cct_b/amap')
 })
